@@ -48,6 +48,14 @@ python -m app.workers.notifications          # keeps running
 python -m app.workers.notifications --once   # one round, e.g. from cron
 ```
 
+Email tools (same settings as the API):
+
+```bash
+python -m app.emails.cli test you@example.com   # send a test email now
+python -m app.emails.cli preview                # every email as HTML files
+python -m app.emails.cli outbox                 # latest emails, status and errors
+```
+
 ## Chapters
 
 Chapters are the only grouping in the app (there are no separate

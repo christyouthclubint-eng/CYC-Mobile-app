@@ -58,3 +58,6 @@ Thumbs.db
 token.json
 credentials.json
 secrets/
+
+# Email previews (python -m app.emails.cli preview)
+email-previews/
