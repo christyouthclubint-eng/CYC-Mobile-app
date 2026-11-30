@@ -1,9 +1,9 @@
 import { useCallback, useEffect, useState } from "react";
 
 import type { IconName } from "@/components/Icon";
+import type { ToneKey } from "@/theme/palette";
 
 import { local } from "./storage";
-import type { Tint } from "./theme";
 
 /**
  * Interest groups (Figma: Community → Interest groups).
@@ -17,22 +17,22 @@ export type InterestGroup = {
   id: string;
   name: string;
   icon: IconName;
-  tint: Tint;
+  tone: ToneKey;
   description: string;
   /** "open" joins straight away; "approval" sends a request to the leader. */
   policy: "open" | "approval";
 };
 
 export const INTEREST_GROUPS: InterestGroup[] = [
-  { id: "music", name: "Music", icon: "music", tint: "yellow", description: "Worship, rehearsals and songwriting.", policy: "open" },
-  { id: "drama", name: "Drama", icon: "drama", tint: "pink", description: "Plays, skits and creative ministry.", policy: "approval" },
-  { id: "technology", name: "Technology", icon: "monitor", tint: "green", description: "Sound, streaming, apps and the web.", policy: "approval" },
-  { id: "media", name: "Media", icon: "camera", tint: "pink", description: "Photos, video and social media.", policy: "approval" },
-  { id: "prayer", name: "Prayer", icon: "hand", tint: "yellow", description: "Praying together for CYC and the world.", policy: "open" },
-  { id: "evangelism", name: "Evangelism", icon: "megaphone", tint: "green", description: "Sharing the gospel in our cities.", policy: "open" },
-  { id: "bible-study", name: "Bible study", icon: "book-open", tint: "yellow", description: "Weekly small groups in the Word.", policy: "open" },
-  { id: "welfare", name: "Welfare", icon: "heart", tint: "pink", description: "Caring for members and neighbours.", policy: "open" },
-  { id: "leadership", name: "Leadership", icon: "star", tint: "green", description: "Growing as leaders who serve.", policy: "approval" },
+  { id: "music", name: "Music", icon: "musical-notes", tone: "amber", description: "Worship, rehearsals and songwriting.", policy: "open" },
+  { id: "drama", name: "Drama", icon: "happy", tone: "red", description: "Plays, skits and creative ministry.", policy: "approval" },
+  { id: "technology", name: "Technology", icon: "laptop", tone: "green", description: "Sound, streaming, apps and the web.", policy: "approval" },
+  { id: "media", name: "Media", icon: "camera", tone: "red", description: "Photos, video and social media.", policy: "approval" },
+  { id: "prayer", name: "Prayer", icon: "hand-left", tone: "amber", description: "Praying together for CYC and the world.", policy: "open" },
+  { id: "evangelism", name: "Evangelism", icon: "megaphone", tone: "green", description: "Sharing the gospel in our cities.", policy: "open" },
+  { id: "bible-study", name: "Bible study", icon: "book", tone: "amber", description: "Weekly small groups in the Word.", policy: "open" },
+  { id: "welfare", name: "Welfare", icon: "heart", tone: "red", description: "Caring for members and neighbours.", policy: "open" },
+  { id: "leadership", name: "Leadership", icon: "star", tone: "green", description: "Growing as leaders who serve.", policy: "approval" },
 ];
 
 export type GroupStatus = "member" | "pending";

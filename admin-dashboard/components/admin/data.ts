@@ -32,7 +32,8 @@ export type PageKey =
   // Chapter staff workspace
   | "members"
   | "requests"
-  | "announcements";
+  | "announcements"
+  | "payments";
 
 export type AdminOverview = {
   users: number;

@@ -1,1195 +1,459 @@
-import { router } from "expo-router";
-import { ReactNode, useEffect, useState } from "react";
-import {
-  ActivityIndicator,
-  Animated,
-  DimensionValue,
-  Image,
-  Modal,
-  Platform,
-  Pressable,
-  RefreshControl,
-  ScrollView,
-  StyleProp,
-  StyleSheet,
-  Switch,
-  Text,
-  TextInput,
-  TextInputProps,
-  TextProps,
-  View,
-  ViewStyle,
-} from "react-native";
-import { SafeAreaView } from "react-native-safe-area-context";
+import React from 'react';
+import { ActivityIndicator, Alert, Platform, Pressable, StyleProp, StyleSheet, View, ViewStyle } from 'react-native';
 
-import { Icon, IconName } from "@/components/Icon";
-import { brand, fonts, radius, Tint, type, useTheme } from "@/lib/theme";
+import { useTheme } from '../theme/ThemeContext';
+import { alpha, brand, tone as toneOf, ToneKey } from '../theme/palette';
+import { Icon, IconName } from './Icon';
+import { Display, Overline, Txt } from './Txt';
 
-export { Icon };
-export type { IconName };
+/** A short message box (errors, confirmations). */
+export function notify(title: string, message?: string) {
+  if (Platform.OS === 'web') {
+    globalThis.alert?.(message ? `${title}\n\n${message}` : title);
+    return;
+  }
+  Alert.alert(title, message);
+}
 
-/* ------------------------------------------------------------------ */
-/* Text                                                                */
-/* ------------------------------------------------------------------ */
+/** For the few things that aren't available yet. */
+export function showSoon(what = 'This') {
+  notify('Coming soon', `${what} isn't available yet.`);
+}
 
-export type TVariant = keyof typeof type | "display" | "h1" | "h2" | "h3" | "title" | "body" | "small" | "caption" | "overline";
+// ------------------------------------------------------------- cards
 
-/** Older short names map onto the Material 3 scale. */
-const alias: Record<string, string> = {
-  display: "displayMedium",
-  h1: "headlineLarge",
-  h2: "headlineSmall",
-  h3: "section",
-  title: "titleMedium",
-  body: "bodyLarge",
-  small: "bodyMedium",
-  caption: "bodySmall",
-  overline: "labelMedium",
+type CardProps = {
+  children: React.ReactNode;
+  onPress?: () => void;
+  color?: string;
+  bordered?: boolean;
+  radius?: number;
+  padding?: number;
+  style?: StyleProp<ViewStyle>;
 };
 
-export function T({
-  variant = "bodyMedium",
-  color,
-  muted,
-  weight,
-  center,
-  underline,
-  style,
-  ...rest
-}: TextProps & {
-  variant?: TVariant;
-  color?: string;
-  muted?: boolean;
-  weight?: keyof typeof fonts;
-  center?: boolean;
-  underline?: boolean;
-}) {
-  const t = useTheme();
-  const v = type[alias[variant] ?? variant] ?? type.bodyMedium;
-  return (
-    <Text
-      {...rest}
-      maxFontSizeMultiplier={1.6}
-      style={[
-        v,
-        { color: color ?? (muted ? t.textMuted : t.text) },
-        weight ? { fontFamily: fonts[weight] } : null,
-        center ? { textAlign: "center" } : null,
-        underline ? { textDecorationLine: "underline" } : null,
-        style,
-      ]}
-    />
-  );
-}
-
-/* ------------------------------------------------------------------ */
-/* Layout                                                              */
-/* ------------------------------------------------------------------ */
-
-export function Screen({
-  children,
-  scroll = true,
-  refreshing,
-  onRefresh,
-  edges = ["top"],
-  padded = true,
-  bg,
-  contentStyle,
-  footer,
-}: {
-  children: ReactNode;
-  scroll?: boolean;
-  refreshing?: boolean;
-  onRefresh?: () => void;
-  edges?: ("top" | "bottom" | "left" | "right")[];
-  padded?: boolean;
-  bg?: string;
-  contentStyle?: StyleProp<ViewStyle>;
-  /** Pinned to the bottom, outside the scroll area (e.g. the main action). */
-  footer?: ReactNode;
-}) {
-  const t = useTheme();
-  const pad = padded ? { paddingHorizontal: 20 } : null;
-  return (
-    <SafeAreaView edges={edges} style={{ flex: 1, backgroundColor: bg ?? t.bg }}>
-      {scroll ? (
-        <ScrollView
-          contentContainerStyle={[pad, { paddingBottom: 32 }, contentStyle]}
-          keyboardShouldPersistTaps="handled"
-          refreshControl={onRefresh ? <RefreshControl refreshing={Boolean(refreshing)} onRefresh={onRefresh} tintColor={t.primary} /> : undefined}
-        >
-          {children}
-        </ScrollView>
-      ) : (
-        <View style={[{ flex: 1 }, pad, contentStyle]}>{children}</View>
-      )}
-      {footer}
-    </SafeAreaView>
-  );
-}
-
-/** Bottom action area that sits above the home indicator. */
-export function Footer({ children, bar }: { children: ReactNode; bar?: boolean }) {
-  const t = useTheme();
-  return (
-    <View
-      style={{
-        paddingHorizontal: 20,
-        paddingTop: 12,
-        paddingBottom: 12,
-        gap: 10,
-        backgroundColor: bar ? t.c.surfaceContainer : t.bg,
-        flexDirection: bar ? "row" : "column",
-      }}
-    >
-      {children}
-    </View>
-  );
-}
-
-export function Row({ children, gap = 8, style }: { children: ReactNode; gap?: number; style?: StyleProp<ViewStyle> }) {
-  return <View style={[{ flexDirection: "row", alignItems: "center", gap }, style]}>{children}</View>;
-}
-
-export const Spacer = ({ h = 16 }: { h?: number }) => <View style={{ height: h }} />;
-
-export function IconButton({
-  icon,
-  onPress,
-  bg,
-  color,
-  size = 44,
-  label,
-  bordered,
-  tonal,
-  weight,
-}: {
-  icon: IconName;
-  onPress?: () => void;
-  bg?: string;
-  color?: string;
-  size?: number;
-  label: string;
-  bordered?: boolean;
-  /** Filled grey circle, as in the screen headers. */
-  tonal?: boolean;
-  weight?: "regular" | "bold" | "fill";
-}) {
-  const t = useTheme();
-  return (
-    <Pressable
-      accessibilityRole="button"
-      accessibilityLabel={label}
-      onPress={onPress}
-      hitSlop={6}
-      style={({ pressed }) => [
-        {
-          width: size,
-          height: size,
-          borderRadius: size / 2,
-          alignItems: "center",
-          justifyContent: "center",
-          backgroundColor: bg ?? (tonal ? t.c.surfaceContainerHigh : "transparent"),
-          opacity: pressed ? 0.6 : 1,
-        },
-        bordered ? { borderWidth: 1, borderColor: t.border } : null,
-      ]}
-    >
-      <Icon name={icon} size={Math.round(size * 0.5)} color={color} weight={weight} />
-    </Pressable>
-  );
-}
-
-export const goBack = (fallback = "/") => (router.canGoBack() ? router.back() : router.replace(fallback as never));
-
-/** Big screen title with optional back arrow and actions (Headline / Large). */
-export function Header({
-  title,
-  subtitle,
-  back = true,
-  right,
-  onBack,
-  small,
-}: {
-  title?: string;
-  subtitle?: string;
-  back?: boolean;
-  right?: ReactNode;
-  onBack?: () => void;
-  /** Top app bar style: back arrow + Title / Large on one line. */
-  small?: boolean;
-}) {
-  return (
-    <View style={{ paddingTop: 12, paddingBottom: 16 }}>
-      <Row gap={4} style={{ justifyContent: "space-between", minHeight: 48 }}>
-        <Row gap={4} style={{ flex: 1 }}>
-          {back ? (
-            <View style={{ marginLeft: -10 }}>
-              <IconButton icon="arrow-left" label="Back" onPress={onBack ?? (() => goBack())} />
-            </View>
-          ) : null}
-          {title ? (
-            <T variant={small ? "titleLarge" : back ? "headlineMedium" : "headlineLarge"} style={{ flexShrink: 1 }} numberOfLines={2}>
-              {title}
-            </T>
-          ) : null}
-        </Row>
-        {right}
-      </Row>
-      {subtitle ? (
-        <T variant="bodyMedium" muted style={{ marginTop: 4 }}>
-          {subtitle}
-        </T>
-      ) : null}
-    </View>
-  );
-}
-
-export function SectionHeader({ title, action, onAction, style }: { title: string; action?: string; onAction?: () => void; style?: StyleProp<ViewStyle> }) {
-  const t = useTheme();
-  return (
-    <Row style={[{ justifyContent: "space-between", marginTop: 28, marginBottom: 14 }, style]}>
-      <T variant="section">{title}</T>
-      {action ? (
-        <Pressable onPress={onAction} hitSlop={10}>
-          <T variant="labelLarge" color={t.primary} underline>
-            {action}
-          </T>
-        </Pressable>
-      ) : null}
-    </Row>
-  );
-}
-
-/* ------------------------------------------------------------------ */
-/* Buttons                                                             */
-/* ------------------------------------------------------------------ */
-
-type ButtonVariant = "primary" | "gold" | "outline" | "outlineLight" | "light" | "soft" | "dark" | "tonal" | "danger" | "text";
-
-export function Button({
-  label,
-  onPress,
-  variant = "primary",
-  icon,
-  loading,
-  disabled,
-  small,
-  style,
-  full = true,
-}: {
-  label: string;
-  onPress?: () => void;
-  variant?: ButtonVariant;
-  icon?: IconName;
-  loading?: boolean;
-  disabled?: boolean;
-  small?: boolean;
-  style?: StyleProp<ViewStyle>;
-  full?: boolean;
-}) {
-  const t = useTheme();
-  const look: Record<ButtonVariant, { bg: string; fg: string; border?: string }> = {
-    primary: { bg: t.button, fg: t.onButton },
-    gold: { bg: brand.gold, fg: "#2A1D00" },
-    outline: { bg: "transparent", fg: t.primary, border: t.c.outline },
-    outlineLight: { bg: "transparent", fg: "#FFFFFF", border: "rgba(255,255,255,0.8)" },
-    light: { bg: "#FFFFFF", fg: brand.maroon },
-    soft: { bg: t.c.secondaryContainer, fg: t.c.onSecondaryContainer },
-    tonal: { bg: t.c.surfaceContainerHigh, fg: t.text },
-    dark: { bg: t.scheme === "dark" ? t.c.tertiaryContainer : "#10200F", fg: t.scheme === "dark" ? t.c.onTertiaryContainer : "#FFFFFF" },
-    danger: { bg: t.c.error, fg: t.scheme === "dark" ? "#690005" : "#FFFFFF" },
-    text: { bg: "transparent", fg: t.primary },
-  };
-  const l = look[variant];
-  const off = disabled || loading;
-  return (
-    <Pressable
-      accessibilityRole="button"
-      accessibilityState={{ disabled: Boolean(off), busy: Boolean(loading) }}
-      onPress={off ? undefined : onPress}
-      style={({ pressed }) => [
-        {
-          minHeight: small ? 40 : 48,
-          paddingHorizontal: small ? 16 : 24,
-          borderRadius: radius.pill,
-          backgroundColor: disabled && (variant === "primary" || variant === "gold") ? t.c.surfaceContainerHighest : l.bg,
-          borderWidth: l.border ? 1 : 0,
-          borderColor: l.border,
-          flexDirection: "row",
-          alignItems: "center",
-          justifyContent: "center",
-          gap: 8,
-          opacity: loading ? 0.7 : pressed ? 0.85 : 1,
-          alignSelf: full ? "stretch" : "flex-start",
-        },
-        style,
-      ]}
-    >
-      {loading ? (
-        <ActivityIndicator color={l.fg} />
-      ) : (
-        <>
-          {icon ? <Icon name={icon} size={18} color={disabled ? t.textMuted : l.fg} /> : null}
-          <T variant="labelLarge" color={disabled && (variant === "primary" || variant === "gold") ? t.textMuted : l.fg}>
-            {label}
-          </T>
-        </>
-      )}
-    </Pressable>
-  );
-}
-
-/** Underlined link (Link / Medium). */
-export function TextButton({ label, onPress, color, underline = false }: { label: string; onPress?: () => void; color?: string; underline?: boolean }) {
-  const t = useTheme();
-  return (
-    <Pressable onPress={onPress} hitSlop={10} accessibilityRole="link" style={({ pressed }) => ({ opacity: pressed ? 0.6 : 1, minHeight: 32, justifyContent: "center" })}>
-      <T variant="labelLarge" color={color ?? t.primary} underline={underline}>
-        {label}
-      </T>
-    </Pressable>
-  );
-}
-
-/* ------------------------------------------------------------------ */
-/* Surfaces                                                            */
-/* ------------------------------------------------------------------ */
-
-export function Card({
-  children,
-  onPress,
-  style,
-  bg,
-  bordered = true,
-}: {
-  children: ReactNode;
-  onPress?: () => void;
-  style?: StyleProp<ViewStyle>;
-  bg?: string;
-  bordered?: boolean;
-}) {
-  const t = useTheme();
+/** Rounded card with a hairline border (the "cream card" used everywhere). */
+export function Card({ children, onPress, color, bordered = true, radius = 18, padding = 14, style }: CardProps) {
+  const { p } = useTheme();
   const base: ViewStyle = {
-    backgroundColor: bg ?? t.c.surfaceContainerLow,
-    borderRadius: radius.xl,
+    backgroundColor: color ?? p.surface,
+    borderRadius: radius,
     borderWidth: bordered ? 1 : 0,
-    borderColor: t.c.outlineVariant,
-    padding: 16,
-    overflow: "hidden",
+    borderColor: p.border,
+    padding,
+    overflow: 'hidden',
   };
   if (!onPress) return <View style={[base, style]}>{children}</View>;
   return (
-    <Pressable onPress={onPress} style={({ pressed }) => [base, { opacity: pressed ? 0.85 : 1 }, style]}>
+    <Pressable onPress={onPress} style={({ pressed }) => [base, style, pressed && { opacity: 0.85 }]}>
       {children}
     </Pressable>
   );
 }
 
-/** Decorative circle, used on hero cards. */
-export function Blob({
-  size,
-  color,
-  top,
-  right,
-  left,
-  bottom,
-  dashed,
-}: {
-  size: number;
-  color: string;
-  top?: DimensionValue;
-  right?: DimensionValue;
-  left?: DimensionValue;
-  bottom?: DimensionValue;
-  dashed?: boolean;
-}) {
+/** Card holding rows separated by thin dividers (settings lists etc.). */
+export function GroupedCard({ children }: { children: React.ReactNode }) {
+  const { p } = useTheme();
+  const items = React.Children.toArray(children).filter(Boolean);
   return (
-    <View
-      pointerEvents="none"
-      style={[
-        { position: "absolute", width: size, height: size, borderRadius: size / 2, top, right, left, bottom },
-        dashed ? { borderWidth: 2, borderStyle: "dashed", borderColor: color } : { backgroundColor: color },
-      ]}
-    />
-  );
-}
-
-/** Round icon on a tinted circle (leading element of rows and tiles). */
-export function IconTile({ icon, tint = "yellow", size = 40, rounded, solid }: { icon: IconName; tint?: Tint; size?: number; rounded?: number; solid?: boolean }) {
-  const t = useTheme();
-  const c = t.tints[tint];
-  const bg = solid ? c.fg : c.bg;
-  const fg = solid ? c.bg : c.fg;
-  return (
-    <View style={{ width: size, height: size, borderRadius: rounded ?? size / 2, backgroundColor: bg, alignItems: "center", justifyContent: "center" }}>
-      <Icon name={icon} size={Math.round(size * 0.5)} color={fg} />
-    </View>
-  );
-}
-
-export function DateBadge({ iso, tint = "yellow", size = 56, dark }: { iso: string; tint?: Tint; size?: number; dark?: boolean }) {
-  const t = useTheme();
-  const d = new Date(iso);
-  const c = dark ? { bg: "#2A1D00", fg: "#FFDEA4" } : t.tints[tint];
-  const month = d.toLocaleString("en", { month: "short" }).toUpperCase();
-  return (
-    <View style={{ width: size, height: size, borderRadius: 12, backgroundColor: c.bg, alignItems: "center", justifyContent: "center" }}>
-      <T variant="labelMedium" color={c.fg}>
-        {month}
-      </T>
-      <T variant="headlineSmall" color={c.fg} style={{ lineHeight: 26 }}>
-        {d.getDate()}
-      </T>
-    </View>
-  );
-}
-
-/** Status chip: "Member", "Going", "Request sent"… */
-export function Badge({ label, tint = "green", icon }: { label: string; tint?: Tint; icon?: IconName }) {
-  const t = useTheme();
-  const c = t.tints[tint];
-  return (
-    <Row gap={4} style={{ backgroundColor: c.bg, borderRadius: radius.pill, paddingHorizontal: 10, paddingVertical: 5, alignSelf: "flex-start" }}>
-      {icon ? <Icon name={icon} size={14} color={c.fg} /> : null}
-      <T variant="labelMedium" color={c.fg} style={{ letterSpacing: 0 }}>
-        {label}
-      </T>
-    </Row>
-  );
-}
-
-/** Small pill on coloured heroes ("NEXT UP · SAT 14 NOV"). */
-export function HeroTag({ label, light, dot }: { label: string; light?: boolean; dot?: string }) {
-  return (
-    <Row
-      gap={6}
-      style={{
-        backgroundColor: light ? "#FFFFFF" : "rgba(0,0,0,0.22)",
-        alignSelf: "flex-start",
-        borderRadius: radius.pill,
-        paddingHorizontal: 10,
-        paddingVertical: 5,
-      }}
-    >
-      {dot ? <View style={{ width: 7, height: 7, borderRadius: 4, backgroundColor: dot }} /> : null}
-      <T variant="labelMedium" color={light ? brand.maroon : "#FFFFFF"}>
-        {label}
-      </T>
-    </Row>
-  );
-}
-
-export function Avatar({ name, size = 40, tint = "pink", uri }: { name: string; size?: number; tint?: Tint; uri?: string | null }) {
-  const t = useTheme();
-  const c = t.tints[tint];
-  const init = name.trim()[0]?.toUpperCase() ?? "?";
-  if (uri) return <Image source={{ uri }} accessibilityLabel={name} style={{ width: size, height: size, borderRadius: size / 2, backgroundColor: c.bg }} />;
-  return (
-    <View style={{ width: size, height: size, borderRadius: size / 2, backgroundColor: c.bg, alignItems: "center", justifyContent: "center" }}>
-      <T variant="titleMedium" color={c.fg} style={{ fontSize: size * 0.4, lineHeight: size * 0.5, fontFamily: fonts.bold }}>
-        {init}
-      </T>
-    </View>
-  );
-}
-
-export function ProgressBar({ value, color, track, height = 6 }: { value: number; color?: string; track?: string; height?: number }) {
-  const t = useTheme();
-  return (
-    <View
-      accessibilityRole="progressbar"
-      accessibilityValue={{ min: 0, max: 100, now: Math.round(value) }}
-      style={{ height, borderRadius: height, backgroundColor: track ?? t.c.surfaceContainerHighest, overflow: "hidden" }}
-    >
-      <View style={{ width: `${Math.max(0, Math.min(100, value))}%`, height, borderRadius: height, backgroundColor: color ?? t.primary }} />
-    </View>
-  );
-}
-
-/** Indeterminate thin progress line ("Signing in…"). */
-export function LoadingBar() {
-  const t = useTheme();
-  const x = useState(() => new Animated.Value(0))[0];
-  useEffect(() => {
-    const loop = Animated.loop(Animated.timing(x, { toValue: 1, duration: 1100, useNativeDriver: false }));
-    loop.start();
-    return () => loop.stop();
-  }, [x]);
-  return (
-    <View style={{ height: 4, backgroundColor: t.c.primaryContainer, overflow: "hidden" }}>
-      <Animated.View
-        style={{
-          position: "absolute",
-          height: 4,
-          width: "40%",
-          backgroundColor: t.button,
-          left: x.interpolate({ inputRange: [0, 1], outputRange: ["-40%", "100%"] }),
-        }}
-      />
-    </View>
-  );
-}
-
-/* ------------------------------------------------------------------ */
-/* Chips and tabs                                                      */
-/* ------------------------------------------------------------------ */
-
-export function Chip({
-  label,
-  selected,
-  onPress,
-  tone = "red",
-  icon,
-  onRemove,
-  disabled,
-}: {
-  label: string;
-  selected?: boolean;
-  onPress?: () => void;
-  tone?: "red" | "yellow";
-  icon?: IconName;
-  onRemove?: () => void;
-  disabled?: boolean;
-}) {
-  const t = useTheme();
-  const sel = tone === "red" ? { bg: t.button, fg: t.onButton } : { bg: t.c.secondaryContainer, fg: t.c.onSecondaryContainer };
-  return (
-    <Pressable
-      onPress={disabled ? undefined : onPress}
-      accessibilityRole="button"
-      accessibilityState={{ selected, disabled }}
-      style={({ pressed }) => ({
-        flexDirection: "row",
-        alignItems: "center",
-        gap: 6,
-        height: 36,
-        paddingHorizontal: 14,
-        borderRadius: radius.pill,
-        borderWidth: selected ? 0 : 1,
-        borderColor: t.c.outlineVariant,
-        backgroundColor: selected ? sel.bg : "transparent",
-        opacity: disabled ? 0.5 : pressed ? 0.8 : 1,
-      })}
-    >
-      {selected && tone === "yellow" && !icon ? <Icon name="check" size={16} color={sel.fg} /> : null}
-      {icon ? <Icon name={icon} size={16} color={selected ? sel.fg : t.text} /> : null}
-      <T variant="labelLarge" color={selected ? sel.fg : t.text}>
-        {label}
-      </T>
-      {onRemove ? (
-        <Pressable onPress={onRemove} hitSlop={8} accessibilityLabel={`Remove ${label}`}>
-          <Icon name="x" size={14} color={selected ? sel.fg : t.text} />
-        </Pressable>
-      ) : null}
-    </Pressable>
-  );
-}
-
-export function ChipRow({ children }: { children: ReactNode }) {
-  return (
-    <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={{ gap: 8, paddingRight: 20 }} style={{ flexGrow: 0, marginRight: -20 }}>
-      {children}
-    </ScrollView>
-  );
-}
-
-export function Segmented<K extends string>({
-  value,
-  onChange,
-  options,
-}: {
-  value: K;
-  onChange: (k: K) => void;
-  options: { key: K; label: string; icon?: IconName }[];
-}) {
-  const t = useTheme();
-  return (
-    <View style={{ flexDirection: "row", backgroundColor: t.c.surfaceContainerHigh, borderRadius: radius.pill, padding: 4 }}>
-      {options.map((o) => {
-        const on = o.key === value;
-        return (
-          <Pressable
-            key={o.key}
-            onPress={() => onChange(o.key)}
-            accessibilityRole="tab"
-            accessibilityState={{ selected: on }}
-            style={{
-              flex: 1,
-              minHeight: 40,
-              borderRadius: radius.pill,
-              alignItems: "center",
-              justifyContent: "center",
-              flexDirection: "row",
-              gap: 6,
-              paddingHorizontal: 12,
-              backgroundColor: on ? t.c.surfaceContainerLowest : "transparent",
-            }}
-          >
-            {o.icon ? <Icon name={o.icon} size={16} color={on ? t.text : t.textMuted} /> : null}
-            <T variant="labelLarge" muted={!on}>
-              {o.label}
-            </T>
-          </Pressable>
-        );
-      })}
-    </View>
-  );
-}
-
-/* ------------------------------------------------------------------ */
-/* Lists                                                               */
-/* ------------------------------------------------------------------ */
-
-export function ListGroup({ children, style }: { children: ReactNode; style?: StyleProp<ViewStyle> }) {
-  const t = useTheme();
-  const items = (Array.isArray(children) ? children : [children]).flat().filter(Boolean);
-  return (
-    <View style={[{ backgroundColor: t.c.surfaceContainerLow, borderRadius: radius.xl, borderWidth: 1, borderColor: t.c.outlineVariant, overflow: "hidden" }, style]}>
+    <Card padding={0}>
       {items.map((child, i) => (
-        <View key={i} style={i > 0 ? { borderTopWidth: StyleSheet.hairlineWidth * 2, borderTopColor: t.c.outlineVariant } : null}>
+        <View key={i}>
           {child}
+          {i < items.length - 1 && <View style={{ height: 1, backgroundColor: p.border }} />}
         </View>
       ))}
+    </Card>
+  );
+}
+
+// ------------------------------------------------------------- icons
+
+type IconCircleProps = {
+  icon: IconName;
+  tone: ToneKey;
+  size?: number;
+  strong?: boolean;
+};
+
+/** Circle with an icon, coloured from a tone. */
+export function IconCircle({ icon, tone, size = 40, strong = false }: IconCircleProps) {
+  const { p } = useTheme();
+  const t = toneOf(p, tone);
+  return (
+    <View
+      style={{
+        width: size,
+        height: size,
+        borderRadius: size / 2,
+        backgroundColor: strong ? t.strong : t.soft,
+        alignItems: 'center',
+        justifyContent: 'center',
+      }}
+    >
+      <Icon name={icon} size={size * 0.48} color={strong ? t.onStrong : t.strong} />
     </View>
   );
 }
 
-export function ListRow({
-  icon,
-  iconCircle,
-  leading,
-  label,
-  sublabel,
-  value,
-  onPress,
-  right,
-  danger,
-  chevron = true,
-  labelColor,
-}: {
-  icon?: IconName;
-  /** Put the icon on a grey circle (detail pages). */
-  iconCircle?: boolean;
-  leading?: ReactNode;
-  label: string;
-  sublabel?: string;
-  value?: string;
+/** Rounded-square icon box used in sermon rows. */
+export function IconTile({ icon, size = 52 }: { icon: IconName; size?: number }) {
+  const { p } = useTheme();
+  return (
+    <View
+      style={{
+        width: size,
+        height: size,
+        borderRadius: 12,
+        backgroundColor: p.red.strong,
+        alignItems: 'center',
+        justifyContent: 'center',
+      }}
+    >
+      <Icon name={icon} size={size * 0.45} color={p.red.onStrong} />
+    </View>
+  );
+}
+
+type RoundIconButtonProps = {
+  icon: IconName;
   onPress?: () => void;
-  right?: ReactNode;
-  danger?: boolean;
-  chevron?: boolean;
-  labelColor?: string;
-}) {
-  const t = useTheme();
-  const color = labelColor ?? (danger ? t.c.error : t.text);
+  background?: string;
+  foreground?: string;
+  size?: number;
+  dot?: boolean;
+};
+
+/** Circular icon button (search, bell, back...). */
+export function RoundIconButton({ icon, onPress, background, foreground, size = 40, dot }: RoundIconButtonProps) {
+  const { p } = useTheme();
   return (
     <Pressable
-      onPress={onPress}
-      disabled={!onPress}
-      accessibilityRole={onPress ? "button" : undefined}
+      onPress={onPress ?? (() => {})}
+      hitSlop={6}
       style={({ pressed }) => ({
-        flexDirection: "row",
-        alignItems: "center",
-        gap: 14,
-        paddingHorizontal: 16,
-        paddingVertical: sublabel ? 12 : 16,
-        minHeight: 56,
-        backgroundColor: pressed ? t.c.surfaceContainerHigh : "transparent",
+        width: size,
+        height: size,
+        borderRadius: size / 2,
+        backgroundColor: background ?? p.surfaceAlt,
+        alignItems: 'center',
+        justifyContent: 'center',
+        opacity: pressed ? 0.7 : 1,
       })}
     >
-      {leading}
-      {icon ? (
-        iconCircle ? (
-          <View style={{ width: 40, height: 40, borderRadius: 20, backgroundColor: t.c.surfaceContainerHigh, alignItems: "center", justifyContent: "center" }}>
-            <Icon name={icon} size={20} color={t.textMuted} />
-          </View>
-        ) : (
-          <Icon name={icon} size={22} color={danger ? t.c.error : t.text} />
-        )
-      ) : null}
-      <View style={{ flex: 1 }}>
-        <T variant="bodyLarge" color={color} style={sublabel ? { fontFamily: fonts.semibold } : null}>
-          {label}
-        </T>
-        {sublabel ? (
-          <T variant="bodySmall" muted>
-            {sublabel}
-          </T>
-        ) : null}
-      </View>
-      {value ? (
-        <T variant="bodyMedium" muted>
-          {value}
-        </T>
-      ) : null}
-      {right}
-      {onPress && chevron && !right ? <Icon name="chevron-right" size={18} color={t.textMuted} /> : null}
-    </Pressable>
-  );
-}
-
-export function Toggle({ value, onChange, disabled, label }: { value: boolean; onChange: (v: boolean) => void; disabled?: boolean; label?: string }) {
-  const t = useTheme();
-  return (
-    <Switch
-      accessibilityLabel={label}
-      value={value}
-      onValueChange={onChange}
-      disabled={disabled}
-      trackColor={{ false: t.c.surfaceContainerHighest, true: t.button }}
-      thumbColor={value ? (t.scheme === "dark" ? t.c.onPrimary : "#FFFFFF") : t.c.outline}
-      {...({ activeThumbColor: t.scheme === "dark" ? t.c.onPrimary : "#FFFFFF" } as object)}
-      ios_backgroundColor={t.c.surfaceContainerHighest}
-    />
-  );
-}
-
-/** Radio-style selectable row (Figma "Choice row"). */
-export function ChoiceRow({
-  title,
-  subtitle,
-  selected,
-  onPress,
-  leading,
-  multi,
-  right,
-}: {
-  title: string;
-  subtitle?: string;
-  selected: boolean;
-  onPress: () => void;
-  leading?: ReactNode;
-  multi?: boolean;
-  right?: ReactNode;
-}) {
-  const t = useTheme();
-  return (
-    <Pressable
-      onPress={onPress}
-      accessibilityRole={multi ? "checkbox" : "radio"}
-      accessibilityState={{ checked: selected }}
-      style={({ pressed }) => ({
-        flexDirection: "row",
-        alignItems: "center",
-        gap: 12,
-        padding: 14,
-        borderRadius: radius.lg,
-        borderWidth: selected ? 2 : 1,
-        borderColor: selected ? t.button : t.c.outlineVariant,
-        backgroundColor: selected ? t.c.primaryContainer : t.c.surfaceContainerLow,
-        opacity: pressed ? 0.85 : 1,
-      })}
-    >
-      {leading}
-      <View style={{ flex: 1 }}>
-        <T variant="titleMedium" color={selected ? t.c.onPrimaryContainer : t.text}>
-          {title}
-        </T>
-        {subtitle ? (
-          <T variant="bodySmall" color={selected ? t.c.onPrimaryContainer : t.textMuted}>
-            {subtitle}
-          </T>
-        ) : null}
-      </View>
-      {right}
-      {multi ? (
+      <Icon name={icon} size={size * 0.5} color={foreground ?? p.text} />
+      {dot && (
         <View
           style={{
-            width: 22,
-            height: 22,
-            borderRadius: 6,
-            borderWidth: 2,
-            borderColor: selected ? t.button : t.c.outline,
-            backgroundColor: selected ? t.button : "transparent",
-            alignItems: "center",
-            justifyContent: "center",
+            position: 'absolute',
+            right: size * 0.2,
+            top: size * 0.18,
+            width: 8,
+            height: 8,
+            borderRadius: 4,
+            backgroundColor: brand.red,
+            borderWidth: 1.5,
+            borderColor: background ?? p.surfaceAlt,
           }}
-        >
-          {selected ? <Icon name="check" size={14} color={t.onButton} weight="bold" /> : null}
-        </View>
-      ) : (
-        <View style={{ width: 22, height: 22, borderRadius: 11, borderWidth: 2, borderColor: selected ? t.button : t.c.outline, alignItems: "center", justifyContent: "center" }}>
-          {selected ? <View style={{ width: 10, height: 10, borderRadius: 5, backgroundColor: t.button }} /> : null}
-        </View>
+        />
       )}
     </Pressable>
   );
 }
 
-/* ------------------------------------------------------------------ */
-/* Inputs                                                              */
-/* ------------------------------------------------------------------ */
+// ------------------------------------------------------------- headers
 
-/** Hide the browser focus ring in the web preview (fields show their own). */
-const noOutline = (Platform.OS === "web" ? { outlineStyle: "none" } : {}) as object;
+type SectionHeaderProps = { title: string; action?: string; onAction?: () => void };
 
-export function Field({
-  label,
-  icon,
-  secure,
-  error,
-  hint,
-  prefix,
-  right,
-  ...input
-}: TextInputProps & { label: string; icon?: IconName; secure?: boolean; error?: string; hint?: string; prefix?: string; right?: ReactNode }) {
-  const t = useTheme();
-  const [hidden, setHidden] = useState(true);
-  const [focused, setFocused] = useState(false);
-  const locked = input.editable === false;
+/** "Latest sermons" + "See all". */
+export function SectionHeader({ title, action, onAction }: SectionHeaderProps) {
+  const { p } = useTheme();
   return (
-    <View style={{ marginBottom: 16 }}>
-      <View
-        style={{
-          flexDirection: "row",
-          alignItems: "center",
-          gap: 12,
-          minHeight: 56,
-          borderRadius: radius.pill,
-          borderWidth: focused || error ? 2 : 1,
-          borderColor: error ? t.c.error : focused ? t.button : t.c.outline,
-          paddingHorizontal: 20,
-          backgroundColor: locked ? t.c.surfaceContainer : t.bg,
-        }}
-      >
-        {icon ? <Icon name={icon} size={20} color={error ? t.c.error : t.textMuted} /> : null}
-        <View style={{ flex: 1, paddingVertical: 8 }}>
-          <T variant="bodySmall" color={error ? t.c.error : t.textMuted}>
-            {label}
-          </T>
-          <Row gap={6}>
-            {prefix ? <T variant="bodyLarge">{prefix}</T> : null}
-            <TextInput
-              placeholderTextColor={t.c.outline}
-              secureTextEntry={secure && hidden}
-              onFocus={() => setFocused(true)}
-              onBlur={() => setFocused(false)}
-              accessibilityLabel={label}
-              {...input}
-              style={[
-                { flex: 1, fontFamily: fonts.regular, fontSize: 16, color: t.text, padding: 0 },
-                noOutline,
-                input.multiline ? { minHeight: 72, textAlignVertical: "top" } : null,
-              ]}
-            />
-          </Row>
-        </View>
-        {error ? <Icon name="alert" size={20} color={t.c.error} /> : null}
-        {secure ? <IconButton icon={hidden ? "eye" : "eye-off"} label={hidden ? "Show password" : "Hide password"} size={36} onPress={() => setHidden((h) => !h)} /> : null}
-        {right}
-      </View>
-      {error || hint ? (
-        <T variant="bodySmall" color={error ? t.c.error : t.textMuted} style={{ marginTop: 4, marginLeft: 20 }}>
-          {error ?? hint}
-        </T>
+    <View style={styles.sectionHeader}>
+      <Display size={19} style={{ flex: 1 }}>
+        {title}
+      </Display>
+      {action ? (
+        <Pressable onPress={onAction} hitSlop={8}>
+          <Txt size={12.5} weight="bold" color={p.link} style={{ textDecorationLine: 'underline' }}>
+            {action}
+          </Txt>
+        </Pressable>
       ) : null}
     </View>
   );
 }
 
-/** Tappable field that opens a picker (Country, State, City…). */
-export function SelectField({ label, value, placeholder, onPress, icon }: { label: string; value?: string | null; placeholder?: string; onPress: () => void; icon?: IconName }) {
-  const t = useTheme();
+type ScreenTitleProps = { title: string; subtitle: string; right?: React.ReactNode };
+
+/** Big screen title + subtitle + optional right-hand button (Learn, Events...). */
+export function ScreenTitle({ title, subtitle, right }: ScreenTitleProps) {
+  const { p } = useTheme();
   return (
-    <Pressable
-      onPress={onPress}
-      accessibilityRole="button"
-      accessibilityLabel={`${label}: ${value ?? placeholder ?? ""}`}
+    <View style={{ flexDirection: 'row', alignItems: 'flex-start', paddingTop: 12, paddingBottom: 16 }}>
+      <View style={{ flex: 1 }}>
+        <Display size={32}>{title}</Display>
+        <Txt size={13} color={p.muted} style={{ marginTop: 4 }}>
+          {subtitle}
+        </Txt>
+      </View>
+      {right}
+    </View>
+  );
+}
+
+// ------------------------------------------------------------- badges & pills
+
+type DateBadgeProps = {
+  month: string;
+  day: string;
+  tone: ToneKey;
+  size?: number;
+  background?: string;
+  foreground?: string;
+};
+
+/** Square date block: "NOV / 22". */
+export function DateBadge({ month, day, tone, size = 50, background, foreground }: DateBadgeProps) {
+  const { p } = useTheme();
+  const t = toneOf(p, tone);
+  const fg = foreground ?? t.onSoft;
+  return (
+    <View
       style={{
-        flexDirection: "row",
-        alignItems: "center",
-        gap: 12,
-        minHeight: 56,
-        borderRadius: radius.pill,
-        borderWidth: 1,
-        borderColor: t.c.outline,
-        paddingHorizontal: 20,
-        marginBottom: 16,
+        width: size,
+        height: size,
+        borderRadius: 12,
+        backgroundColor: background ?? t.soft,
+        alignItems: 'center',
+        justifyContent: 'center',
       }}
     >
-      {icon ? <Icon name={icon} size={20} color={t.textMuted} /> : null}
-      <View style={{ flex: 1, paddingVertical: 8 }}>
-        <T variant="bodySmall" muted>
-          {label}
-        </T>
-        <T variant="bodyLarge" color={value ? t.text : t.c.outline}>
-          {value ?? placeholder ?? "Choose"}
-        </T>
-      </View>
-      <Icon name="chevron-down" size={18} color={t.textMuted} />
+      <Overline color={fg} style={{ fontSize: size * 0.2, lineHeight: size * 0.26 }}>
+        {month}
+      </Overline>
+      <Display size={size * 0.4} color={fg}>
+        {day}
+      </Display>
+    </View>
+  );
+}
+
+export type PillKind = 'success' | 'warning' | 'neutral';
+
+/** Small status pill: "✓ Member", "Awaiting approval", "Request sent". */
+export function StatusPill({ label, icon, kind = 'neutral' }: { label: string; icon?: IconName; kind?: PillKind }) {
+  const { p, isDark } = useTheme();
+  const colors =
+    kind === 'success'
+      ? { bg: p.green.soft, fg: isDark ? p.green.strong : p.green.onSoft }
+      : kind === 'warning'
+        ? { bg: p.amber.soft, fg: p.amber.strong }
+        : { bg: p.surfaceAlt, fg: p.muted };
+  return (
+    <View style={[styles.pill, { backgroundColor: colors.bg }]}>
+      {icon && <Icon name={icon} size={13} color={colors.fg} />}
+      <Txt size={11} weight="semibold" color={colors.fg} style={{ marginLeft: icon ? 4 : 0 }}>
+        {label}
+      </Txt>
+    </View>
+  );
+}
+
+// ------------------------------------------------------------- buttons
+
+type ButtonProps = {
+  label: string;
+  onPress?: () => void;
+  icon?: IconName;
+  background?: string;
+  foreground?: string;
+  height?: number;
+  style?: StyleProp<ViewStyle>;
+  /** Shows a spinner and ignores taps. */
+  loading?: boolean;
+  disabled?: boolean;
+};
+
+/** Full-width filled button (Sign in, Add to calendar). */
+export function PrimaryButton({ label, onPress, icon, background, foreground, height = 50, style, loading, disabled }: ButtonProps) {
+  const { p } = useTheme();
+  const fg = foreground ?? p.onPrimary;
+  const off = disabled || loading;
+  return (
+    <Pressable
+      onPress={off ? undefined : onPress ?? (() => {})}
+      accessibilityRole="button"
+      accessibilityState={{ disabled: Boolean(disabled), busy: Boolean(loading) }}
+      style={({ pressed }) => [
+        styles.button,
+        { height, backgroundColor: background ?? p.primary, opacity: disabled ? 0.45 : pressed ? 0.85 : 1 },
+        style,
+      ]}
+    >
+      {loading ? <ActivityIndicator size="small" color={fg} style={{ marginRight: 8 }} /> : null}
+      {icon && !loading && <Icon name={icon} size={17} color={fg} />}
+      <Txt size={14} weight="semibold" color={fg} numberOfLines={1} style={{ marginLeft: icon ? 8 : 0 }}>
+        {label}
+      </Txt>
     </Pressable>
   );
 }
 
-export function SearchBox({
-  value,
-  onChangeText,
-  placeholder,
-  onSubmit,
-  autoFocus,
-  onPress,
-  outlined = true,
-}: {
-  value?: string;
-  onChangeText?: (s: string) => void;
-  placeholder: string;
-  onSubmit?: () => void;
-  autoFocus?: boolean;
+/** Full-width outlined button (Can't go, Edit profile). */
+export function OutlineButton({ label, onPress, icon, foreground, height = 50, style, loading, disabled }: ButtonProps) {
+  const { p } = useTheme();
+  const fg = foreground ?? p.link;
+  const off = disabled || loading;
+  return (
+    <Pressable
+      onPress={off ? undefined : onPress ?? (() => {})}
+      accessibilityRole="button"
+      style={({ pressed }) => [
+        styles.button,
+        {
+          height,
+          borderWidth: 1,
+          borderColor: foreground ?? alpha(p.muted, 0.6),
+          opacity: disabled ? 0.45 : pressed ? 0.7 : 1,
+        },
+        style,
+      ]}
+    >
+      {loading ? <ActivityIndicator size="small" color={fg} style={{ marginRight: 8 }} /> : null}
+      {icon && !loading && <Icon name={icon} size={16} color={fg} />}
+      <Txt size={14} weight="semibold" color={fg} numberOfLines={1} style={{ marginLeft: icon ? 8 : 0 }}>
+        {label}
+      </Txt>
+    </Pressable>
+  );
+}
+
+type SmallPillButtonProps = {
+  label: string;
   onPress?: () => void;
-  outlined?: boolean;
-}) {
-  const t = useTheme();
-  const box: ViewStyle = {
-    flex: 1,
-    flexDirection: "row",
-    alignItems: "center",
-    gap: 10,
-    height: 52,
-    borderRadius: radius.pill,
-    borderWidth: outlined ? 1.5 : 0,
-    borderColor: t.button,
-    backgroundColor: t.c.surfaceContainerHigh,
-    paddingHorizontal: 16,
-  };
-  if (onPress) {
-    return (
-      <Pressable onPress={onPress} style={[box, { borderWidth: 0 }]} accessibilityRole="search">
-        <Icon name="search" size={20} color={t.textMuted} />
-        <T variant="bodyLarge" muted>
-          {placeholder}
-        </T>
-      </Pressable>
-    );
-  }
+  filled?: boolean;
+  background?: string;
+  foreground?: string;
+};
+
+/** Small pill button inside cards (Join, Request, Register, I'm going). */
+export function SmallPillButton({ label, onPress, filled, background, foreground }: SmallPillButtonProps) {
+  const { p } = useTheme();
+  const bg = background ?? (filled ? p.primary : 'transparent');
+  const fg = foreground ?? (filled ? p.onPrimary : p.text);
+  const outlined = !filled && !background;
   return (
-    <View style={box}>
-      <Icon name="search" size={20} color={t.text} />
-      <TextInput
-        value={value}
-        onChangeText={onChangeText}
-        placeholder={placeholder}
-        placeholderTextColor={t.textMuted}
-        autoFocus={autoFocus}
-        returnKeyType="search"
-        onSubmitEditing={onSubmit}
-        autoCorrect={false}
-        accessibilityLabel={placeholder}
-        style={[{ flex: 1, fontFamily: fonts.regular, fontSize: 16, color: t.text, padding: 0 }, noOutline]}
-      />
-      {value ? <IconButton icon="x" label="Clear search" size={32} onPress={() => onChangeText?.("")} /> : null}
+    <Pressable
+      onPress={onPress ?? (() => {})}
+      style={({ pressed }) => ({
+        alignSelf: 'flex-start',
+        paddingHorizontal: 16,
+        paddingVertical: 8,
+        borderRadius: 999,
+        backgroundColor: bg,
+        borderWidth: outlined ? 1 : 0,
+        borderColor: alpha(p.muted, 0.6),
+        opacity: pressed ? 0.8 : 1,
+      })}
+    >
+      <Txt size={12.5} weight="semibold" color={fg}>
+        {label}
+      </Txt>
+    </Pressable>
+  );
+}
+
+// ------------------------------------------------------------- misc
+
+/** Thin rounded progress bar. */
+export function ThinProgress({ value, color, track }: { value: number; color: string; track: string }) {
+  return (
+    <View style={{ height: 4, borderRadius: 4, backgroundColor: track, overflow: 'hidden' }}>
+      <View style={{ width: `${Math.round(value * 100)}%`, height: 4, backgroundColor: color, borderRadius: 4 }} />
     </View>
   );
 }
 
-/* ------------------------------------------------------------------ */
-/* Feedback                                                            */
-/* ------------------------------------------------------------------ */
+type DecorCircleProps = {
+  size: number;
+  color: string;
+  top?: number;
+  right?: number;
+  bottom?: number;
+  left?: number;
+};
 
-export function Loading({ label }: { label?: string }) {
-  const t = useTheme();
+/** Decorative circle (gold / green / red blobs in the hero cards). Place inside a relative parent. */
+export function DecorCircle({ size, color, top, right, bottom, left }: DecorCircleProps) {
   return (
-    <View style={{ paddingVertical: 48, alignItems: "center", gap: 10 }}>
-      <ActivityIndicator color={t.primary} />
-      {label ? (
-        <T variant="bodyMedium" muted>
-          {label}
-        </T>
-      ) : null}
+    <View
+      pointerEvents="none"
+      style={{
+        position: 'absolute',
+        top,
+        right,
+        bottom,
+        left,
+        width: size,
+        height: size,
+        borderRadius: size / 2,
+        backgroundColor: color,
+      }}
+    />
+  );
+}
+
+/** Icon + text on one line (time, place...). */
+export function MetaLine({ icon, text, color, size = 12 }: { icon: IconName; text: string; color?: string; size?: number }) {
+  const { p } = useTheme();
+  const c = color ?? p.muted;
+  return (
+    <View style={{ flexDirection: 'row', alignItems: 'center' }}>
+      <Icon name={icon} size={size + 2} color={c} />
+      <Txt size={size} color={c} numberOfLines={1} style={{ marginLeft: 5, flexShrink: 1 }}>
+        {text}
+      </Txt>
     </View>
   );
 }
 
-/** Grey placeholder block for skeleton loading. */
-export function Skeleton({ h = 16, w = "100%", r = 8, style }: { h?: number; w?: DimensionValue; r?: number; style?: StyleProp<ViewStyle> }) {
-  const t = useTheme();
-  const o = useState(() => new Animated.Value(0.5))[0];
-  useEffect(() => {
-    const loop = Animated.loop(
-      Animated.sequence([
-        Animated.timing(o, { toValue: 1, duration: 700, useNativeDriver: Platform.OS !== "web" }),
-        Animated.timing(o, { toValue: 0.5, duration: 700, useNativeDriver: Platform.OS !== "web" }),
-      ]),
-    );
-    loop.start();
-    return () => loop.stop();
-  }, [o]);
-  return <Animated.View style={[{ height: h, width: w, borderRadius: r, backgroundColor: t.c.surfaceContainerHigh, opacity: o }, style]} />;
-}
-
-export function ErrorView({ message, onRetry, title = "Something went wrong", code }: { message: string; onRetry?: () => void; title?: string; code?: string }) {
-  const t = useTheme();
+/** Translucent label pill on hero cards ("MY CHAPTER", "NEXT UP"). */
+export function HeroLabel({ text, color }: { text: string; color: string }) {
   return (
-    <View style={{ alignItems: "center", paddingVertical: 32, paddingHorizontal: 12, gap: 10 }}>
-      <View style={{ width: 88, height: 88, borderRadius: 44, backgroundColor: t.c.errorContainer, alignItems: "center", justifyContent: "center" }}>
-        <Icon name="wifi-off" size={36} color={t.c.onErrorContainer} />
-      </View>
-      <T variant="headlineSmall" center>
-        {title}
-      </T>
-      <T variant="bodyMedium" muted center style={{ maxWidth: 300 }}>
-        {message}
-      </T>
-      {onRetry ? <Button label="Try again" icon="refresh" full={false} onPress={onRetry} style={{ alignSelf: "center", marginTop: 6 }} /> : null}
-      {code ? (
-        <T variant="bodySmall" muted>
-          {code}
-        </T>
-      ) : null}
+    <View
+      style={{
+        alignSelf: 'flex-start',
+        paddingHorizontal: 10,
+        paddingVertical: 5,
+        borderRadius: 20,
+        backgroundColor: alpha(color.length === 7 ? color : '#FFFFFF', 0.18),
+      }}
+    >
+      <Overline color={color}>{text}</Overline>
     </View>
   );
 }
 
-export function EmptyState({
-  icon,
-  tint = "green",
-  title,
-  text,
-  action,
-  onAction,
-  secondary,
-  onSecondary,
-}: {
-  icon: IconName;
-  tint?: Tint;
-  title: string;
-  text?: string;
-  action?: string;
-  onAction?: () => void;
-  secondary?: string;
-  onSecondary?: () => void;
-}) {
-  const t = useTheme();
-  const c = t.tints[tint];
-  return (
-    <View style={{ alignItems: "center", paddingVertical: 40, paddingHorizontal: 12, gap: 10 }}>
-      <View style={{ width: 96, height: 96, borderRadius: 48, backgroundColor: c.bg, alignItems: "center", justifyContent: "center", marginBottom: 8 }}>
-        <Icon name={icon} size={40} color={c.fg} />
-        <Blob size={16} color={brand.gold} top={4} right={6} />
-      </View>
-      <T variant="headlineSmall" center>
-        {title}
-      </T>
-      {text ? (
-        <T variant="bodyMedium" muted center style={{ maxWidth: 300 }}>
-          {text}
-        </T>
-      ) : null}
-      {action ? <Button label={action} full={false} variant="outline" onPress={onAction} style={{ marginTop: 8, alignSelf: "center" }} /> : null}
-      {secondary ? <TextButton label={secondary} onPress={onSecondary} underline /> : null}
-    </View>
-  );
-}
-
-/** Coloured inline message (info, success, warning, error). */
-export function Alert({ tone = "info", title, text, icon }: { tone?: "info" | "success" | "warning" | "error"; title?: string; text: string; icon?: IconName }) {
-  const t = useTheme();
-  const map = {
-    info: { bg: t.c.surfaceContainerHigh, fg: t.text, icon: "info" as IconName },
-    success: { bg: t.c.tertiaryContainer, fg: t.c.onTertiaryContainer, icon: "check-circle" as IconName },
-    warning: { bg: t.c.secondaryContainer, fg: t.c.onSecondaryContainer, icon: "warning" as IconName },
-    error: { bg: t.c.errorContainer, fg: t.c.onErrorContainer, icon: "alert" as IconName },
-  }[tone];
-  return (
-    <Row gap={12} style={{ backgroundColor: map.bg, borderRadius: radius.lg, padding: 14, alignItems: "flex-start" }}>
-      <Icon name={icon ?? map.icon} size={20} color={map.fg} />
-      <View style={{ flex: 1, gap: 2 }}>
-        {title ? (
-          <T variant="titleSmall" color={map.fg}>
-            {title}
-          </T>
-        ) : null}
-        <T variant="bodyMedium" color={map.fg}>
-          {text}
-        </T>
-      </View>
-    </Row>
-  );
-}
-
-/** Material 3 basic dialog. */
-export function Dialog({
-  visible,
-  icon,
-  title,
-  text,
-  confirm,
-  onConfirm,
-  cancel = "Cancel",
-  onCancel,
-  danger,
-  busy,
-  children,
-}: {
-  visible: boolean;
-  icon?: IconName;
-  title: string;
-  text?: string;
-  confirm: string;
-  onConfirm: () => void;
-  cancel?: string;
-  onCancel: () => void;
-  danger?: boolean;
-  busy?: boolean;
-  children?: ReactNode;
-}) {
-  const t = useTheme();
-  return (
-    <Modal visible={visible} transparent animationType="fade" onRequestClose={onCancel}>
-      <Pressable style={{ flex: 1, backgroundColor: t.c.scrim, justifyContent: "center", padding: 28 }} onPress={onCancel} accessibilityLabel="Close">
-        <Pressable onPress={() => undefined} style={{ backgroundColor: t.c.surfaceContainerHigh, borderRadius: radius.xxl, padding: 24, gap: 14 }}>
-          {icon ? (
-            <View style={{ alignItems: "center" }}>
-              <Icon name={icon} size={28} color={danger ? t.c.error : t.primary} />
-            </View>
-          ) : null}
-          <T variant="headlineSmall" center={Boolean(icon)}>
-            {title}
-          </T>
-          {text ? (
-            <T variant="bodyMedium" muted>
-              {text}
-            </T>
-          ) : null}
-          {children}
-          <Row gap={8} style={{ justifyContent: "flex-end", marginTop: 6 }}>
-            <Button label={cancel} variant="text" full={false} onPress={onCancel} />
-            <Button label={confirm} variant={danger ? "danger" : "primary"} full={false} onPress={onConfirm} loading={busy} />
-          </Row>
-        </Pressable>
-      </Pressable>
-    </Modal>
-  );
-}
-
-/** Short message at the bottom of the screen. */
-export function Snackbar({ text, onHide, action, onAction }: { text: string | null; onHide: () => void; action?: string; onAction?: () => void }) {
-  const t = useTheme();
-  useEffect(() => {
-    if (!text) return;
-    const timer = setTimeout(onHide, 4000);
-    return () => clearTimeout(timer);
-  }, [text, onHide]);
-  if (!text) return null;
-  return (
-    <View pointerEvents="box-none" style={{ position: "absolute", left: 16, right: 16, bottom: 16 }}>
-      <Row gap={12} style={{ backgroundColor: t.c.inverseSurface, borderRadius: radius.sm, paddingHorizontal: 16, paddingVertical: 14 }}>
-        <T variant="bodyMedium" color={t.c.inverseOnSurface} style={{ flex: 1 }}>
-          {text}
-        </T>
-        {action ? (
-          <Pressable onPress={onAction}>
-            <T variant="labelLarge" color={t.scheme === "dark" ? brand.maroon : "#FFB4A8"}>
-              {action}
-            </T>
-          </Pressable>
-        ) : null}
-      </Row>
-    </View>
-  );
-}
-
-export function Divider() {
-  const t = useTheme();
-  return <View style={{ height: 1, backgroundColor: t.c.outlineVariant, marginVertical: 12 }} />;
-}
+const styles = StyleSheet.create({
+  sectionHeader: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    paddingTop: 24,
+    paddingBottom: 12,
+  },
+  pill: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    paddingHorizontal: 10,
+    paddingVertical: 4,
+    borderRadius: 20,
+  },
+  button: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    justifyContent: 'center',
+    borderRadius: 999,
+    paddingHorizontal: 18,
+  },
+});

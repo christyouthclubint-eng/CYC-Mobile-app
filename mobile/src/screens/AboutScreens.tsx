@@ -1,0 +1,310 @@
+import { useAudioPlayer, useAudioPlayerStatus } from 'expo-audio';
+import * as WebBrowser from 'expo-web-browser';
+import React from 'react';
+import { Linking, Pressable, Share, View } from 'react-native';
+import { useSafeAreaInsets } from 'react-native-safe-area-context';
+
+import { Icon, IconName } from '../components/Icon';
+import { PageHeader } from '../components/PageHeader';
+import { Screen } from '../components/Screen';
+import { Display, Overline, Txt } from '../components/Txt';
+import { Card, DecorCircle, GroupedCard, notify, RoundIconButton } from '../components/ui';
+import { about, ABOUT, CYC_CONTACT } from '../lib/content';
+import { clock } from '../lib/format';
+import { useNav } from '../navigation/types';
+import { brand, tone as toneOf, ToneKey } from '../theme/palette';
+import { useTheme } from '../theme/ThemeContext';
+
+// About content is managed by CYC admins (Admin Portal). Placeholders stay until CYC provides the wording.
+
+function RedHero({ label, title, subtitle, right }: { label: string; title: string; subtitle: string; right?: React.ReactNode }) {
+  const nav = useNav();
+  const insets = useSafeAreaInsets();
+  return (
+    <View style={{ backgroundColor: brand.red, paddingTop: insets.top + 8, paddingHorizontal: 16, paddingBottom: 22, overflow: 'hidden' }}>
+      <DecorCircle size={170} color={brand.gold} right={-50} top={insets.top + 50} />
+      <DecorCircle size={18} color={brand.green} right={110} top={insets.top + 30} />
+      <View style={{ flexDirection: 'row' }}>
+        <RoundIconButton icon="arrow-back" size={36} background="#FFFFFF" foreground={brand.ink} onPress={() => nav.goBack()} />
+        <View style={{ flex: 1 }} />
+        {right}
+      </View>
+      <Overline color="#FFFFFF" style={{ marginTop: 34 }}>
+        {label}
+      </Overline>
+      <Display size={32} color="#FFFFFF" style={{ marginTop: 4, maxWidth: 240 }}>
+        {title}
+      </Display>
+      <Txt size={12.5} color="#FFFFFF" style={{ marginTop: 8, opacity: 0.9, maxWidth: 260 }}>
+        {subtitle}
+      </Txt>
+    </View>
+  );
+}
+
+export function AboutScreen() {
+  const { p } = useTheme();
+  const nav = useNav();
+  const tiles: { icon: IconName; title: string; sub: string; tone: ToneKey; go: () => void }[] = [
+    { icon: 'book', title: 'History', sub: 'How CYC began', tone: 'red', go: () => nav.push('MissionValues') },
+    { icon: 'heart-outline', title: 'Mission & vision', sub: 'What we’re here to do', tone: 'amber', go: () => nav.push('MissionValues') },
+    { icon: 'checkmark', title: 'Core values', sub: 'What we stand for', tone: 'green', go: () => nav.push('MissionValues') },
+    { icon: 'people-outline', title: 'Leadership', sub: 'Who leads CYC', tone: 'red', go: () => nav.push('Leadership') },
+    { icon: 'business-outline', title: 'Structure', sub: 'How CYC is organised', tone: 'amber', go: () => nav.push('Leadership') },
+    { icon: 'musical-notes', title: 'CYC Anthem', sub: 'Lyrics, audio and video', tone: 'green', go: () => nav.push('Anthem') },
+  ];
+  const rows: [string, string][] = [];
+  for (let i = 0; i < tiles.length; i += 2) rows.push([String(i), String(i + 1)]);
+
+  return (
+    <Screen edgeToEdge padded={false}>
+      <RedHero label="ABOUT" title={about.name} subtitle={about.intro} />
+      <View style={{ padding: 16, gap: 10 }}>
+        {rows.map(([a, b]) => (
+          <View key={a} style={{ flexDirection: 'row', gap: 10 }}>
+            {[tiles[Number(a)], tiles[Number(b)]].map((t) => {
+              const c = toneOf(p, t.tone);
+              return (
+                <Pressable key={t.title} onPress={t.go} style={{ flex: 1, backgroundColor: c.soft, borderRadius: 18, padding: 12, minHeight: 104 }}>
+                  <View style={{ width: 32, height: 32, borderRadius: 16, backgroundColor: c.strong, alignItems: 'center', justifyContent: 'center' }}>
+                    <Icon name={t.icon} size={15} color={c.onStrong} />
+                  </View>
+                  <View style={{ flex: 1 }} />
+                  <Txt size={13.5} weight="bold" color={c.onSoft} style={{ marginTop: 12 }}>
+                    {t.title}
+                  </Txt>
+                  <Txt size={10.5} color={c.onSoft} style={{ opacity: 0.8 }}>
+                    {t.sub}
+                  </Txt>
+                </Pressable>
+              );
+            })}
+          </View>
+        ))}
+        <GroupedCard>
+          {ABOUT.constitutionUrl ? (
+            <LinkRow icon="document-text-outline" title="Constitution & guidelines" sub="Opens the PDF" onPress={() => WebBrowser.openBrowserAsync(ABOUT.constitutionUrl!)} />
+          ) : null}
+          <LinkRow icon="mail-outline" title="Contact CYC" sub={CYC_CONTACT.email} onPress={() => Linking.openURL(`mailto:${CYC_CONTACT.email}`)} />
+        </GroupedCard>
+      </View>
+    </Screen>
+  );
+}
+
+function LinkRow({ icon, title, sub, onPress }: { icon: IconName; title: string; sub: string; onPress: () => void }) {
+  const { p } = useTheme();
+  return (
+    <Pressable onPress={onPress} style={{ flexDirection: 'row', alignItems: 'center', padding: 14 }}>
+      <Icon name={icon} size={18} color={p.text} />
+      <View style={{ flex: 1, marginLeft: 12 }}>
+        <Txt size={13.5} weight="semibold">
+          {title}
+        </Txt>
+        <Txt size={11} color={p.muted}>
+          {sub}
+        </Txt>
+      </View>
+      <Icon name="chevron-forward" size={17} color={p.muted} />
+    </Pressable>
+  );
+}
+
+export function MissionValuesScreen() {
+  const { p } = useTheme();
+  return (
+    <Screen>
+      <PageHeader title="Mission & values" />
+      <View style={{ backgroundColor: p.red.soft, borderRadius: 18, padding: 16 }}>
+        <Overline color={p.red.onSoft}>OUR MISSION</Overline>
+        <Display size={19} color={p.red.onSoft} style={{ marginTop: 6 }}>
+          {about.mission}
+        </Display>
+      </View>
+      <View style={{ backgroundColor: p.amber.soft, borderRadius: 18, padding: 16, marginTop: 10 }}>
+        <Overline color={p.amber.onSoft}>OUR VISION</Overline>
+        <Display size={19} color={p.amber.onSoft} style={{ marginTop: 6 }}>
+          {about.vision}
+        </Display>
+      </View>
+      <Display size={18} style={{ marginTop: 22, marginBottom: 10 }}>
+        Core values
+      </Display>
+      {about.values.map((v, i) => (
+        <Card key={i} padding={12} style={{ marginBottom: 8 }}>
+          <View style={{ flexDirection: 'row', alignItems: 'center' }}>
+            <View style={{ width: 26, height: 26, borderRadius: 13, backgroundColor: p.green.soft, alignItems: 'center', justifyContent: 'center' }}>
+              <Txt size={12} weight="bold" color={p.green.onSoft}>
+                {i + 1}
+              </Txt>
+            </View>
+            <View style={{ marginLeft: 12 }}>
+              <Txt size={13.5} weight="bold">
+                {v}
+              </Txt>
+              <Txt size={11} color={p.muted}>
+                [What this value means for members.]
+              </Txt>
+            </View>
+          </View>
+        </Card>
+      ))}
+      <Txt size={11} color={p.muted} style={{ marginTop: 6 }}>
+        This page uses the same layout for History. All About content is managed in the Admin Portal.
+      </Txt>
+    </Screen>
+  );
+}
+
+export function LeadershipScreen() {
+  const { p, isDark } = useTheme();
+  return (
+    <Screen>
+      <PageHeader title="Leadership" />
+      <Display size={17} style={{ marginBottom: 10 }}>
+        National leaders
+      </Display>
+      <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 10 }}>
+        {about.nationalLeaders.map((l, i) => {
+          const t = toneOf(p, l.tone);
+          return (
+            <Card key={i} padding={14} style={{ width: '48%', alignItems: 'center' }}>
+              <View style={{ width: 60, height: 60, borderRadius: 30, backgroundColor: t.soft, alignItems: 'center', justifyContent: 'center' }}>
+                <Txt size={10.5} color={isDark ? '#FFFFFF' : t.onSoft}>
+                  [Photo]
+                </Txt>
+              </View>
+              <Txt size={13} weight="bold" style={{ marginTop: 8 }}>
+                {l.name}
+              </Txt>
+              <Txt size={11} color={p.muted}>
+                {l.role}
+              </Txt>
+            </Card>
+          );
+        })}
+      </View>
+
+      <Display size={17} style={{ marginTop: 22, marginBottom: 10 }}>
+        How CYC is organised
+      </Display>
+      <Card padding={14}>
+        {about.structure.map((s, i) => (
+          <View key={s.title} style={{ flexDirection: 'row' }}>
+            <View style={{ alignItems: 'center' }}>
+              <IconBubble icon={s.icon} tone={s.tone} />
+              {i < about.structure.length - 1 && <View style={{ width: 2, flex: 1, minHeight: 14, backgroundColor: p.border }} />}
+            </View>
+            <View style={{ marginLeft: 12, paddingBottom: 14, flex: 1 }}>
+              <Txt size={13.5} weight="bold">
+                {s.title}
+              </Txt>
+              <Txt size={11} color={p.muted}>
+                {s.body}
+              </Txt>
+            </View>
+          </View>
+        ))}
+      </Card>
+    </Screen>
+  );
+}
+
+function IconBubble({ icon, tone }: { icon: IconName; tone: ToneKey }) {
+  const { p } = useTheme();
+  const t = toneOf(p, tone);
+  return (
+    <View style={{ width: 32, height: 32, borderRadius: 16, backgroundColor: t.strong, alignItems: 'center', justifyContent: 'center' }}>
+      <Icon name={icon} size={15} color={t.onStrong} />
+    </View>
+  );
+}
+
+export function AnthemScreen() {
+  const { p, isDark } = useTheme();
+  const a = about.anthem;
+  const player = useAudioPlayer(a.audioUrl ? { uri: a.audioUrl } : null, { updateInterval: 500 });
+  const status = useAudioPlayerStatus(player);
+  const frac = status.duration ? status.currentTime / status.duration : 0;
+  const toggle = () => {
+    if (!a.audioUrl) return notify('Recording coming soon', 'The anthem recording will be added here.');
+    if (status.playing) player.pause();
+    else {
+      if (status.duration && status.currentTime >= status.duration - 0.5) void player.seekTo(0);
+      player.play();
+    }
+  };
+  return (
+    <Screen edgeToEdge padded={false}>
+      <RedHero
+        label="CYC ANTHEM"
+        title={a.title}
+        subtitle={a.by}
+        right={
+          <RoundIconButton
+            icon="share-social-outline"
+            size={36}
+            background="#FFFFFF"
+            foreground={brand.ink}
+            onPress={() => Share.share({ message: `${a.title}: the Christ Youth Club anthem.${a.videoUrl ? ` ${a.videoUrl}` : ''}` })}
+          />
+        }
+      />
+      <View style={{ padding: 16 }}>
+        <Card>
+          <View style={{ flexDirection: 'row', alignItems: 'center', height: 12 }}>
+            <View style={{ flex: Math.max(frac, 0.001), height: 3, borderRadius: 2, backgroundColor: p.primary }} />
+            <View style={{ width: 12, height: 12, borderRadius: 6, backgroundColor: p.primary }} />
+            <View style={{ flex: Math.max(1 - frac, 0.001), height: 3, borderRadius: 2, backgroundColor: p.border }} />
+          </View>
+          <View style={{ flexDirection: 'row', justifyContent: 'space-between', marginTop: 6 }}>
+            <Txt size={10.5} color={p.muted}>
+              {clock(status.currentTime)}
+            </Txt>
+            <Txt size={10.5} color={p.muted}>
+              {status.duration ? clock(status.duration) : '—'}
+            </Txt>
+          </View>
+          <View style={{ flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: 28, marginTop: 6 }}>
+            <Pressable onPress={() => void player.seekTo(0)} hitSlop={10} accessibilityLabel="Start again">
+              <Icon name="play-skip-back" size={20} color={p.text} />
+            </Pressable>
+            <Pressable
+              onPress={toggle}
+              accessibilityLabel={status.playing ? 'Pause anthem' : 'Play anthem'}
+              style={{ width: 50, height: 50, borderRadius: 25, backgroundColor: p.primary, alignItems: 'center', justifyContent: 'center' }}
+            >
+              <Icon name={status.playing ? 'pause' : 'play'} size={22} color={p.onPrimary} />
+            </Pressable>
+            <Pressable
+              onPress={() => (a.videoUrl ? WebBrowser.openBrowserAsync(a.videoUrl) : notify('Video coming soon', 'The anthem video will be added here.'))}
+              hitSlop={10}
+              accessibilityLabel="Watch the anthem video"
+            >
+              <Icon name="videocam-outline" size={20} color={p.text} />
+            </Pressable>
+          </View>
+        </Card>
+
+        <Display size={18} style={{ marginTop: 20, marginBottom: 8 }}>
+          Lyrics
+        </Display>
+        {a.verses.map((v, vi) => {
+          const chorus = v.label === 'CHORUS';
+          return (
+            <View key={`${v.label}-${vi}`} style={{ backgroundColor: chorus ? p.red.soft : 'transparent', borderRadius: 12, padding: chorus ? 12 : 0, marginBottom: 14 }}>
+              <Overline color={chorus ? p.red.onSoft : p.muted} style={{ marginBottom: 4 }}>
+                {v.label}
+              </Overline>
+              {v.lines.map((l, i) => (
+                <Txt key={i} size={13} color={chorus ? p.red.onSoft : isDark ? p.text : p.text}>
+                  {l}
+                </Txt>
+              ))}
+            </View>
+          );
+        })}
+      </View>
+    </Screen>
+  );
+}

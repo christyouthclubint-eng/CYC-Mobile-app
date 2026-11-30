@@ -59,6 +59,9 @@ const ALLOWED: Record<Method, RegExp[]> = {
     /^departments$/,
     id("^departments/{id}/members$"),
 
+    // Dues and gifts (Paystack), with totals.
+    /^payments$/,
+
     /^events$/,
     id("^events/{id}$"),
     id("^events/{id}/registrations$"),

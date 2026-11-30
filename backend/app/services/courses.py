@@ -171,6 +171,14 @@ def _summaries(db: Session, user_id: UserId, rows: list[Course]) -> list[CourseS
         )
     } if ids else {}
     manages = {cid: _can_manage(db, user_id, cid) for cid in {r.chapter_id for r in rows}}
+    done = dict(
+        db.execute(
+            select(CourseLesson.course_id, func.count())
+            .join(CourseLessonCompletion, CourseLessonCompletion.lesson_id == CourseLesson.id)
+            .where(CourseLessonCompletion.user_id == user_id, CourseLesson.course_id.in_(ids))
+            .group_by(CourseLesson.course_id)
+        ).all()
+    ) if ids else {}
     return [
         CourseSummary.model_validate(
             _summary_fields(
@@ -181,6 +189,7 @@ def _summaries(db: Session, user_id: UserId, rows: list[Course]) -> list[CourseS
                 mine.get(row.id),
                 manages[row.chapter_id],
             )
+            | {"lessons_completed": done.get(row.id, 0)}
         )
         for row in rows
     ]
@@ -302,6 +311,7 @@ def _course_read(
             **_summary_fields(
                 course, len(lessons), len(quizzes), students or 0, enrollment, can_manage
             ),
+            "lessons_completed": len(done),
             "description": course.description,
             "lessons": [
                 LessonRead(

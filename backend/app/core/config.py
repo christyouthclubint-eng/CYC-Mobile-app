@@ -55,6 +55,19 @@ class Settings(BaseSettings):
     # Links in emails (certificate check, app). Your website or app link.
     public_app_url: str = "https://cyc.org"
 
+    # Paystack (donations and monthly dues). Empty secret key turns
+    # payments off. Use the test keys (sk_test_…) until you go live.
+    paystack_secret_key: str = ""
+    paystack_base_url: str = "https://api.paystack.co"
+    # Where Paystack sends people after paying: this API's
+    # /api/v1/payments/complete page, which hands them back to the app.
+    # e.g. https://api.cyc.org/api/v1/payments/complete
+    payment_callback_url: str = ""
+    # Monthly dues in naira.
+    dues_monthly_naira: int = 2000
+    # Smallest gift in naira.
+    donation_min_naira: int = 100
+
     # Video provider for meetings and livestreams. "fake" is a built-in
     # stand-in for development and tests (it signs its own join tokens and
     # webhooks); "none" turns video off. Real providers plug in through

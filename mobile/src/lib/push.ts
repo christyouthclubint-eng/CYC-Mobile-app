@@ -33,6 +33,7 @@ export async function registerPush(): Promise<void> {
   if (Platform.OS === "android") {
     await Notifications.setNotificationChannelAsync("default", {
       name: "CYC",
+      // eslint-disable-next-line import/namespace
       importance: Notifications.AndroidImportance.HIGH,
     });
   }

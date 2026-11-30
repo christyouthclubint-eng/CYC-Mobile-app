@@ -4,8 +4,8 @@ import { useState } from "react";
 import { ActivityIndicator, Platform, Pressable, View } from "react-native";
 import Svg, { Path } from "react-native-svg";
 
-import { T } from "@/components/ui";
-import { radius, useTheme } from "@/lib/theme";
+import { Txt } from "./Txt";
+import { useTheme } from "../theme/ThemeContext";
 
 WebBrowser.maybeCompleteAuthSession();
 
@@ -39,7 +39,7 @@ type Props = {
 };
 
 function Inner({ label = "Continue with Google", onIdToken, onError, disabled }: Props) {
-  const t = useTheme();
+  const { p } = useTheme();
   const [busy, setBusy] = useState(false);
   const [request, , promptAsync] = Google.useIdTokenAuthRequest({
     clientId: IDS.webClientId,
@@ -69,11 +69,11 @@ function Inner({ label = "Continue with Google", onIdToken, onError, disabled }:
       disabled={!request || busy || disabled}
       onPress={start}
       style={({ pressed }) => ({
-        height: 52,
-        borderRadius: radius.pill,
+        height: 50,
+        borderRadius: 999,
         borderWidth: 1,
-        borderColor: t.c.outline,
-        backgroundColor: pressed ? t.c.surfaceContainerHigh : t.c.surface,
+        borderColor: p.border,
+        backgroundColor: pressed ? p.surfaceAlt : p.surface,
         flexDirection: "row",
         alignItems: "center",
         justifyContent: "center",
@@ -81,8 +81,10 @@ function Inner({ label = "Continue with Google", onIdToken, onError, disabled }:
         opacity: !request || disabled ? 0.5 : 1,
       })}
     >
-      {busy ? <ActivityIndicator color={t.text} /> : <GoogleG />}
-      <T variant="labelLarge">{label}</T>
+      {busy ? <ActivityIndicator color={p.text} /> : <GoogleG />}
+      <Txt size={14} weight="semibold">
+        {label}
+      </Txt>
     </Pressable>
   );
 }
@@ -95,15 +97,15 @@ export function GoogleButton(props: Props) {
 
 /** "or" between Google and the email form. */
 export function OrDivider() {
-  const t = useTheme();
+  const { p } = useTheme();
   if (!googleConfigured) return null;
   return (
     <View style={{ flexDirection: "row", alignItems: "center", gap: 12, marginVertical: 16 }}>
-      <View style={{ flex: 1, height: 1, backgroundColor: t.c.outlineVariant }} />
-      <T variant="labelMedium" muted>
+      <View style={{ flex: 1, height: 1, backgroundColor: p.border }} />
+      <Txt size={12} color={p.muted}>
         or
-      </T>
-      <View style={{ flex: 1, height: 1, backgroundColor: t.c.outlineVariant }} />
+      </Txt>
+      <View style={{ flex: 1, height: 1, backgroundColor: p.border }} />
     </View>
   );
 }

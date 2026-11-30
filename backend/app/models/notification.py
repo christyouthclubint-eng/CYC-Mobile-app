@@ -53,6 +53,8 @@ class NotificationType(str, Enum):
     EVENT_REMINDER = "event_reminder"
     MEETING_LIVE = "meeting_live"
     RESOURCE_PUBLISHED = "resource_published"
+    DIRECT_MESSAGE = "direct_message"
+    PAYMENT_RECEIVED = "payment_received"
 
 
 CATEGORY_OF_TYPE: dict[NotificationType, NotificationCategory] = {
@@ -68,6 +70,8 @@ CATEGORY_OF_TYPE: dict[NotificationType, NotificationCategory] = {
     NotificationType.EVENT_REMINDER: NotificationCategory.EVENTS,
     NotificationType.MEETING_LIVE: NotificationCategory.MEETINGS,
     NotificationType.RESOURCE_PUBLISHED: NotificationCategory.RESOURCES,
+    NotificationType.DIRECT_MESSAGE: NotificationCategory.SOCIAL,
+    NotificationType.PAYMENT_RECEIVED: NotificationCategory.CHAPTER,
 }
 
 

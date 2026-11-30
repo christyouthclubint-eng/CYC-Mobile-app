@@ -1,8 +1,9 @@
 # CYC mobile app
 
-Expo (SDK 57) app for CYC members: home, events, chapter, community feed,
-departments, sermons with a player, courses with lessons and quizzes,
-search, notifications and profile. It talks to the FastAPI backend in
+Expo (SDK 58) app for CYC members: home, events, chapter, group chats and
+direct messages, departments, sermons with a player, courses with lessons
+and quizzes, certificates, dues and giving (Paystack), search, notifications
+and profile. It talks to the FastAPI backend in
 `../backend` (see `../backend/docs/mobile-api.md`).
 
 ## Run it
@@ -32,13 +33,13 @@ npx expo lint      # lint
 
 | Path | What |
 |---|---|
-| `src/app/(auth)` | Welcome, sign in, create account, forgot password |
-| `src/app/onboarding` | Location, chapter, department, interests |
-| `src/app/verify.tsx` | Public certificate check (no sign-in) |
-| `src/app/(app)/(tabs)` | Home, Learn (sermons, courses), Community, Events, Profile |
-| `src/app/(app)` | Detail screens: chapter, find chapter, departments, interest groups, event, meeting, sermon player, course, lesson, quiz, course complete, certificate, my activity, account, settings, downloads, About CYC |
-| `src/components` | Shared UI (`ui.tsx`), cards, mini player |
-| `src/lib` | API client and sign-in (`api.ts`, `auth.tsx`), theme, audio player, downloads, push |
+| `App.tsx`, `index.ts` | Entry point and providers |
+| `src/navigation` | React Navigation: the stack, the tab bar, deep links (`RootNavigator.tsx`, `types.ts`) |
+| `src/screens` | Every screen: sign-in and onboarding, Home, Learn, Community, Events, Donate, Profile, chats, chapter, courses, sermons, certificates, settings, About CYC |
+| `src/components` | Shared UI (`ui.tsx`, `forms.tsx`, `tiles.tsx`, `states.tsx`), dialogs, mini player |
+| `src/data/models.ts` | Turns API data into what the cards show (sermons, courses, events) |
+| `src/theme` | Colours, fonts, light and dark mode |
+| `src/lib` | API client and sign-in (`api.ts`, `auth.tsx`), chat, payments helpers, audio player, downloads, push, location |
 
 ## Notes
 
@@ -47,12 +48,21 @@ npx expo lint      # lint
   build with EAS. Push doesn't work in Expo Go on Android. On the server set
   `PUSH_PROVIDER=expo` and run the notifications worker.
 - **Live meetings** need a video provider on the server (`VIDEO_PROVIDER`).
-  Until one is set, Join meeting checks you in and explains that video isn't on yet.
+  Until one is set, Join meeting explains that video isn't on yet.
+- **Chats** (country group, CYC International, direct messages) check for new
+  messages every few seconds while open. Photos, videos and voice notes need
+  S3 on the server. The app asks for the microphone only when recording a
+  voice note. See `../backend/docs/payments-and-chat.md`.
+- **Donate** pays dues and gifts through Paystack. Set `PAYSTACK_SECRET_KEY`
+  and `PAYMENT_CALLBACK_URL` on the server; until then the tab says online
+  giving isn't on. The app's `cyc://payment-complete` link brings members
+  back after paying.
+- **Departments:** joining is instant, one department at a time.
 - **Sermons** play from the uploaded file or the external link. Downloads are
   stored on the phone (Profile → Downloads).
-- **Design:** follows the Figma "CYC Mobile App" file (Material 3 colours,
-  Bricolage Grotesque + Plus Jakarta Sans, Phosphor icons). Theme tokens are in
-  `src/lib/theme.ts`, shared parts in `src/components/ui.tsx`.
+- **Design:** the react-native-ui screens (Bricolage Grotesque + Plus Jakarta
+  Sans, Ionicons). Colours are in `src/theme/palette.ts`, shared parts in
+  `src/components/ui.tsx`.
 - **Continue as guest** lets people browse chapters, events, sermons and
   courses without an account. Anything that needs an account (registering,
   joining, saving, posting) asks them to create one.
@@ -60,8 +70,8 @@ npx expo lint      # lint
   phone only (`src/lib/groups.ts`). They need a backend before launch.
 - **About CYC and the anthem** use placeholder text in `src/lib/content.ts`.
   Replace the [bracketed] text with CYC's real content.
-- **Privacy → who can see my profile** is shown as "coming soon"; it needs
-  backend support.
+- **Privacy** explains what other members see. Choosing who can see your
+  profile needs backend support.
 - **Language** is English only for now.
 - **Certificates** have a number and QR code; anyone can check one at
-  `/verify` or `GET /api/v1/certificates/verify/{number}`.
+  Verify a certificate (no sign-in) or `GET /api/v1/certificates/verify/{number}`.

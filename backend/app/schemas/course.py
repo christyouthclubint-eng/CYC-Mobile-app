@@ -80,6 +80,8 @@ class CourseSummary(BaseModel):
     # Whether you are enrolled, and when you finished; null if not enrolled.
     enrolled: bool
     completed_at: UtcDatetime | None
+    # How many lessons you've finished (0 if not enrolled).
+    lessons_completed: int = 0
     can_manage: bool
     created_at: UtcDatetime
     updated_at: UtcDatetime

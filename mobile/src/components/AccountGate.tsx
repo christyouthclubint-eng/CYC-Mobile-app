@@ -1,23 +1,22 @@
-import { createContext, ReactNode, useCallback, useContext, useMemo, useState } from "react";
-import { router } from "expo-router";
-import { View } from "react-native";
+import React, { createContext, ReactNode, useCallback, useContext, useState } from 'react';
 
-import { Dialog, IconTile, T } from "@/components/ui";
-import { useAuth } from "@/lib/auth";
+import { useAuth } from '../lib/auth';
+import { go } from '../lib/nav';
+import { Dialog } from './overlays';
 
 type Reason = { title: string; text: string };
 
 const GateContext = createContext<(reason?: Partial<Reason>) => boolean>(() => true);
 
 const DEFAULT: Reason = {
-  title: "Create a free account",
-  text: "Save sermons, join your chapter, take courses and earn certificates. It takes a minute.",
+  title: 'Create a free account',
+  text: 'Save sermons, join your chapter, chat, take courses and earn certificates. It takes a minute.',
 };
 
 /**
- * Guests can look around, but personal things (saving, joining, courses)
- * need an account. `requireAccount()` returns true for members; for guests
- * it explains why an account helps and returns false.
+ * Guests can look around, but personal things (saving, joining, courses,
+ * chat, giving) need an account. `requireAccount()` returns true for
+ * members; for guests it explains why and returns false.
  */
 export function AccountGateProvider({ children }: { children: ReactNode }) {
   const { isGuest, leaveGuest } = useAuth();
@@ -32,35 +31,29 @@ export function AccountGateProvider({ children }: { children: ReactNode }) {
     [isGuest],
   );
 
-  const value = useMemo(() => require, [require]);
-
   return (
-    <GateContext.Provider value={value}>
+    <GateContext.Provider value={require}>
       {children}
       <Dialog
         visible={Boolean(reason)}
-        title={reason?.title ?? ""}
-        confirm="Create account"
-        cancel="Not now"
+        icon="person-add-outline"
+        tone="red"
+        title={reason?.title ?? ''}
+        body={reason?.text ?? ''}
+        confirmLabel="Create account"
+        cancelLabel="Not now"
         onCancel={() => setReason(null)}
         onConfirm={() => {
           setReason(null);
           leaveGuest();
-          // Land on Create account (step 1) rather than Welcome.
-          setTimeout(() => router.push("/sign-up"), 60);
+          // Land on Create account rather than Welcome.
+          setTimeout(() => go('SignUp'), 80);
         }}
-      >
-        <View style={{ gap: 12 }}>
-          <View style={{ alignItems: "center" }}>
-            <IconTile icon="user" tint="pink" size={56} />
-          </View>
-          <T variant="bodyMedium" muted>
-            {reason?.text}
-          </T>
-        </View>
-      </Dialog>
+      />
     </GateContext.Provider>
   );
 }
 
-export const useAccountGate = () => useContext(GateContext);
+export function useAccountGate() {
+  return useContext(GateContext);
+}

@@ -269,3 +269,14 @@ def notification(title: str, body: str | None, footer: str) -> Rendered:
         text=_text(title, body or "", footer.strip("—\n ")),
         html=_layout(title, blocks, footer.strip("—\n ")),
     )
+
+
+def payment_receipt(name: str | None, title: str, amount: str, reference: str, months: int | None) -> Rendered:
+    lead = "Thank you for giving to Christ Youth Club. We've received your payment."
+    rows = [("For", title + (f" ({months} month{'s' if months and months > 1 else ''})" if months else "")), ("Amount", amount), ("Reference", reference)]
+    text_rows = "\n".join(f"{k}: {v}" for k, v in rows)
+    return Rendered(
+        subject=f"Receipt: {title} {amount}",
+        text=_text(_hello(name), lead, text_rows),
+        html=_layout("Thank you for giving", [_p(_hello(name)), _p(lead), _details(rows)], "Keep this email as your receipt."),
+    )

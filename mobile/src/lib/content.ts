@@ -53,3 +53,22 @@ export const ANTHEM = {
     { label: "VERSE 2", lines: ["[Line of the anthem]", "[Line of the anthem]", "[Line of the anthem]", "[Line of the anthem]"] },
   ],
 };
+
+/** The About pages' view of the content above. */
+export const about = {
+  name: "Christ Youth Club",
+  intro: ABOUT.intro,
+  history: ABOUT.history,
+  mission: ABOUT.mission,
+  vision: ABOUT.vision,
+  values: ABOUT.values.map((v) => v.title),
+  valueDetails: ABOUT.values,
+  nationalLeaders: ABOUT.leaders.map((l, i) => ({ ...l, tone: (["red", "amber", "green"] as const)[i % 3] })),
+  structure: ABOUT.structure.map((s, i) => ({
+    title: s.title,
+    body: s.text,
+    icon: (["globe-outline", "location-outline", "business-outline", "people-outline"] as const)[i % 4],
+    tone: (["red", "amber", "green", "neutral"] as const)[i % 4],
+  })),
+  anthem: { title: ANTHEM.title, by: ANTHEM.credit, verses: ANTHEM.verses, audioUrl: ANTHEM.audioUrl, videoUrl: ANTHEM.videoUrl },
+};

@@ -163,7 +163,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     async (email: string, password: string) => {
       try {
         const res = await api<AuthResponse>("/auth/login", { method: "POST", body: { email: email.trim(), password }, auth: false });
-        return await handle(res, { flash: "Welcome back" });
+        return await handle(res, {});
       } catch (err) {
         const next = refused(err, email.trim());
         if (next) return next;
@@ -212,7 +212,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     async (idToken: string) => {
       try {
         const res = await api<AuthResponse>("/auth/google", { method: "POST", body: { id_token: idToken }, auth: false });
-        return await handle(res, { newName: res.suggested_name, flash: res.is_new_account ? undefined : "Welcome back" });
+        return await handle(res, { newName: res.suggested_name });
       } catch (err) {
         refused(err);
         throw err;
@@ -224,7 +224,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
   const verifyMfa = useCallback(
     async (mfaToken: string, code: string) => {
       const res = await api<AuthResponse>("/auth/mfa/verify", { method: "POST", body: { mfa_token: mfaToken, code: code.trim() }, auth: false });
-      return handle(res, { flash: "Welcome back" });
+      return handle(res, {});
     },
     [handle],
   );

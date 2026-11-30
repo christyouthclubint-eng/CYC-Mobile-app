@@ -4,6 +4,8 @@ from fastapi import APIRouter
 from app.api.v1.auth import router as auth_router
 from app.api.v1 import (
     admin,
+    chats,
+    payments,
     chapters,
     chapter_management,
     courses,
@@ -50,6 +52,10 @@ router.include_router(chapters.router)
 router.include_router(chapter_management.router)
 router.include_router(departments.router)
 router.include_router(locales.router)
+router.include_router(chats.router)
+router.include_router(chats.messages_router)
+router.include_router(payments.router)
+router.include_router(payments.webhook_router)
 
 
 @router.get("/health", tags=["Health"])

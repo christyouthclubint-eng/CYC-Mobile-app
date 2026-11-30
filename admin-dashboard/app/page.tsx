@@ -34,6 +34,7 @@ import Events from "../components/admin/screens/Events";
 import Live from "../components/admin/screens/Live";
 import Notifications from "../components/admin/screens/Notifications";
 import Overview from "../components/admin/screens/Overview";
+import Payments from "../components/admin/screens/Payments";
 import Posts from "../components/admin/screens/Posts";
 import Reports from "../components/admin/screens/Reports";
 import Resources from "../components/admin/screens/Resources";
@@ -58,6 +59,7 @@ const SCREENS: Record<PageKey, () => React.JSX.Element | null> = {
   members: Members,
   requests: Requests,
   announcements: Announcements,
+  payments: Payments,
 };
 
 const ADMIN_PAGES = new Set<PageKey>([...NAV, ...NAV_SECONDARY].map((item) => item.key));

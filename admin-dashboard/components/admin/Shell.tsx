@@ -19,6 +19,7 @@ export const NAV: NavItemDef[] = [
   { key: "resources", label: "Spiritual resources", icon: "book", search: "Search resources, authors, categories…" },
   { key: "courses", label: "Courses and quizzes", icon: "cap", search: "Search courses, lessons, quizzes, students…" },
   { key: "departments", label: "Departments", icon: "community", search: "Search departments…" },
+  { key: "payments", label: "Payments", icon: "heart", search: "Search payments…" },
 ];
 
 export const NAV_SECONDARY: typeof NAV = [

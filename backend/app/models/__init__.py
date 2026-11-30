@@ -1,4 +1,6 @@
 from app.db.session import Base
+from app.models.chat import ChatConversation, ChatMessage, ChatParticipant, ChatReaction
+from app.models.payment import Payment
 from app.models.auth_security import EmailCode, MfaRecoveryCode, OutboundEmail
 from app.models.chapter import Chapter
 from app.models.chapter_coverage import ChapterCoverageArea
@@ -75,6 +77,11 @@ from app.models.user_profile import UserProfile
 
 __all__ = [
     "Base",
+    "ChatConversation",
+    "ChatMessage",
+    "ChatParticipant",
+    "ChatReaction",
+    "Payment",
     "EmailCode",
     "MfaRecoveryCode",
     "OutboundEmail",

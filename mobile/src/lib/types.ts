@@ -199,6 +199,7 @@ export type Course = {
   student_count: number;
   enrolled: boolean;
   completed_at: string | null;
+  lessons_completed?: number;
 };
 
 export type Lesson = {
@@ -319,3 +320,59 @@ export type Home = {
   new_resources: Resource[];
   continue_learning: Course[];
 };
+
+// Chat
+
+export type ChatKind = "country" | "international" | "direct";
+export type ChatMessageKind = "text" | "image" | "video" | "audio";
+export type ChatPerson = { user_id: string; display_name: string; avatar_url: string | null; subtitle: string | null };
+export type ChatPreview = { text: string; kind: ChatMessageKind; sender_name: string | null; mine: boolean; created_at: string };
+export type ChatSummary = {
+  id: string;
+  kind: ChatKind;
+  title: string;
+  subtitle: string;
+  member_count: number;
+  unread_count: number;
+  last_message: ChatPreview | null;
+  last_message_at: string | null;
+  other: ChatPerson | null;
+};
+export type ChatList = { groups: ChatSummary[]; direct: ChatSummary[]; unread_total: number };
+export type ReactionSummary = { emoji: string; count: number; mine: boolean; names: string[] };
+export type ChatMessage = {
+  id: string;
+  conversation_id: string;
+  kind: ChatMessageKind;
+  body: string | null;
+  attachment_url: string | null;
+  attachment_type: string | null;
+  duration_seconds: number | null;
+  sender: ChatPerson | null;
+  mine: boolean;
+  created_at: string;
+  deleted: boolean;
+  can_delete: boolean;
+  reactions: ReactionSummary[];
+};
+export type ChatMessagePage = { chat: ChatSummary; messages: ChatMessage[]; has_more: boolean };
+
+// Payments
+
+export type PaymentPurpose = "dues" | "orphanage" | "club";
+export type Payment = {
+  id: string;
+  reference: string;
+  purpose: PaymentPurpose;
+  amount_naira: number;
+  currency: string;
+  status: "pending" | "success" | "failed" | "abandoned";
+  channel: string | null;
+  dues_months: number | null;
+  dues_from: string | null;
+  paid_at: string | null;
+  created_at: string;
+};
+export type DuesStatus = { monthly_naira: number; paid_through: string | null; up_to_date: boolean; next_month: string };
+export type MyPayments = { payments_enabled: boolean; dues: DuesStatus; donation_min_naira: number; payments: Payment[] };
+export type PaymentStart = { reference: string; authorization_url: string; amount_naira: number };

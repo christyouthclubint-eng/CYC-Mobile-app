@@ -54,6 +54,7 @@ def samples() -> dict[str, templates.Rendered]:
             "Ada", "Youth Prayer Night", "Fri 28 Nov 2026, 18:00 (Africa/Lagos)", "CYC Hall, Garki"
         ),
         "certificate_earned": templates.certificate_earned("Ada", "Foundations of Faith", "CYC-2026-4F7Q2K"),
+        "payment_receipt": templates.payment_receipt("Ada", "Monthly dues", "₦6,000", "CYC-DUE-4f2a9c1e", 3),
         "notification": templates.notification(
             "New announcement in Abuja Central", "Rehearsals move to Saturday at 4pm.", "— Christ Youth Club"
         ),
