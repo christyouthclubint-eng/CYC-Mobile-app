@@ -41,16 +41,57 @@ export const ABOUT = {
   termsUrl: null as string | null,
 };
 
+const LIVE = "I will live, I will live, I will live for your glory, Lord";
+const NEVER_FAIL = "I will never fail you, Lord, in my generation";
+const CHORUS = [NEVER_FAIL, NEVER_FAIL, LIVE, LIVE, LIVE, LIVE];
+
 export const ANTHEM = {
-  title: "[Anthem title]",
-  credit: "[Writer or composer] · [Year]",
-  /** Link to the anthem recording (audio). */
+  title: "The CYC Anthem",
+  credit: "Christ Youth Club International",
+  /** The recording bundled with the app (mobile/assets/anthem.mp3). */
+  audio: require("../../assets/anthem.mp3") as number,
+  /** Optional online copy; used instead of the bundled file when set. */
   audioUrl: null as string | null,
   videoUrl: null as string | null,
+  /** Lines in brackets are sung by the backing voices and shown in italics. */
   verses: [
-    { label: "VERSE 1", lines: ["[Line of the anthem]", "[Line of the anthem]", "[Line of the anthem]", "[Line of the anthem]"] },
-    { label: "CHORUS", lines: ["[Line of the chorus]", "[Line of the chorus]", "[Line of the chorus]"] },
-    { label: "VERSE 2", lines: ["[Line of the anthem]", "[Line of the anthem]", "[Line of the anthem]", "[Line of the anthem]"] },
+    {
+      label: "VERSE 1",
+      lines: [
+        "The blood is shed on the cross to call for souls",
+        "But who will go after souls the devil stole?",
+        "Every day, hell is filled with precious friends",
+        "Who didn't hear the word of Christ to bow their heads",
+      ],
+    },
+    { label: "PRE-CHORUS", lines: ["So let us keep on preaching to the ones worth reaching", "And let's boldly say each day:"] },
+    { label: "CHORUS", lines: CHORUS },
+    {
+      label: "VERSE 2",
+      lines: [
+        "To everyone who has pledged to stand for Christ",
+        "Let us live our lives to shine the light",
+        "And when your light is shining bright, all men will see",
+        "Then every man can boldly say, \"Christ in me\"",
+      ],
+    },
+    { label: "PRE-CHORUS", lines: ["So we must keep on preaching to the ones worth reaching", "And let's boldly say each day:"] },
+    { label: "CHORUS", lines: CHORUS },
+    { label: "BRIDGE", lines: ["God is counting on us, why even should we give up?", "While His grace still fills our cup"] },
+    {
+      label: "FINAL CHORUS",
+      lines: [
+        NEVER_FAIL,
+        "Oh, I will never fail you, Lord, in my generation",
+        LIVE,
+        "(I will lay down my will and live for you, Lord)",
+        LIVE,
+        "(Just for you and you alone)",
+        LIVE,
+        LIVE,
+        LIVE,
+      ],
+    },
   ],
 };
 
@@ -70,5 +111,5 @@ export const about = {
     icon: (["globe-outline", "location-outline", "business-outline", "people-outline"] as const)[i % 4],
     tone: (["red", "amber", "green", "neutral"] as const)[i % 4],
   })),
-  anthem: { title: ANTHEM.title, by: ANTHEM.credit, verses: ANTHEM.verses, audioUrl: ANTHEM.audioUrl, videoUrl: ANTHEM.videoUrl },
+  anthem: { title: ANTHEM.title, by: ANTHEM.credit, verses: ANTHEM.verses, audio: ANTHEM.audio, audioUrl: ANTHEM.audioUrl, videoUrl: ANTHEM.videoUrl },
 };

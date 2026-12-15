@@ -221,13 +221,14 @@ function IconBubble({ icon, tone }: { icon: IconName; tone: ToneKey }) {
 }
 
 export function AnthemScreen() {
-  const { p, isDark } = useTheme();
+  const { p } = useTheme();
   const a = about.anthem;
-  const player = useAudioPlayer(a.audioUrl ? { uri: a.audioUrl } : null, { updateInterval: 500 });
+  const source = a.audioUrl ? { uri: a.audioUrl } : a.audio;
+  const player = useAudioPlayer(source, { updateInterval: 500 });
   const status = useAudioPlayerStatus(player);
   const frac = status.duration ? status.currentTime / status.duration : 0;
   const toggle = () => {
-    if (!a.audioUrl) return notify('Recording coming soon', 'The anthem recording will be added here.');
+    if (!source) return notify('Recording coming soon', 'The anthem recording will be added here.');
     if (status.playing) player.pause();
     else {
       if (status.duration && status.currentTime >= status.duration - 0.5) void player.seekTo(0);
@@ -290,17 +291,25 @@ export function AnthemScreen() {
           Lyrics
         </Display>
         {a.verses.map((v, vi) => {
-          const chorus = v.label === 'CHORUS';
+          const chorus = v.label === 'CHORUS' || v.label === 'FINAL CHORUS';
           return (
             <View key={`${v.label}-${vi}`} style={{ backgroundColor: chorus ? p.red.soft : 'transparent', borderRadius: 12, padding: chorus ? 12 : 0, marginBottom: 14 }}>
               <Overline color={chorus ? p.red.onSoft : p.muted} style={{ marginBottom: 4 }}>
                 {v.label}
               </Overline>
-              {v.lines.map((l, i) => (
-                <Txt key={i} size={13} color={chorus ? p.red.onSoft : isDark ? p.text : p.text}>
-                  {l}
-                </Txt>
-              ))}
+              {v.lines.map((l, i) => {
+                const backing = l.startsWith('(');
+                return (
+                  <Txt
+                    key={i}
+                    size={13}
+                    color={chorus ? p.red.onSoft : p.text}
+                    style={backing ? { fontStyle: 'italic', opacity: 0.75 } : undefined}
+                  >
+                    {l}
+                  </Txt>
+                );
+              })}
             </View>
           );
         })}
