@@ -124,7 +124,14 @@ export default function DonateScreen({ inTab = false }: { inTab?: boolean }) {
                 </>
               )}
             </View>
-          ) : null}
+          ) : (
+            <View style={{ marginTop: 18, backgroundColor: alpha('#000000', 0.2), borderRadius: 16, padding: 14, flexDirection: 'row', alignItems: 'center' }}>
+              <Icon name="lock-closed-outline" size={16} color="#FFFFFF" />
+              <Txt size={12.5} color="#FFFFFF" style={{ marginLeft: 8, flex: 1 }}>
+                Create a free account to pay dues and see your giving history.
+              </Txt>
+            </View>
+          )}
         </View>
 
         <View style={{ padding: 16, paddingBottom: 120 }}>

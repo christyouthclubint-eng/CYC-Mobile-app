@@ -13,7 +13,6 @@ import React, { useCallback, useEffect, useRef, useState } from 'react';
 import { ActivityIndicator, Image, KeyboardAvoidingView, Platform, Pressable, ScrollView, type ScrollViewInstance, TextInput, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
-import { useAccountGate } from '../components/AccountGate';
 import { ChatThumb } from '../components/ChatThumb';
 import { Icon, IconName } from '../components/Icon';
 import { Dialog } from '../components/overlays';
@@ -22,7 +21,6 @@ import { EmptyState } from '../components/states';
 import { Txt } from '../components/Txt';
 import { notify, RoundIconButton } from '../components/ui';
 import { api, errorText } from '../lib/api';
-import { useAuth } from '../lib/auth';
 import { chatTime, dayLabel, deleteMessage, markRead, react, REACTIONS, recordingType, sendMessage, uploadAttachment } from '../lib/chat';
 import { clock } from '../lib/format';
 import type { ChatList, ChatMessage, ChatMessageKind, ChatMessagePage, ChatSummary } from '../lib/types';
@@ -46,18 +44,12 @@ const merge = (list: Shown[], incoming: ChatMessage[]) => {
 };
 
 export default function ChapterChatScreen({ route }: ScreenProps<'ChapterChat'>) {
-  const gate = useAccountGate();
-  const { isGuest } = useAuth();
-  const allowed = !isGuest;
-  useEffect(() => {
-    if (isGuest) gate({ title: 'Create an account to chat', text: 'Chats are for CYC members. Create a free account to say hello.' });
-  }, [isGuest, gate]);
   const [chatId, setChatId] = useState<string | null>(route.params?.chatId ?? null);
   const [error, setError] = useState('');
 
   // No chat given: open your country group (or the international one).
   useEffect(() => {
-    if (chatId || !allowed) return;
+    if (chatId) return;
     api<ChatList>('/chats')
       .then((l) => {
         const g = l.groups.find((c) => c.kind === 'country') ?? l.groups[0];
@@ -65,9 +57,8 @@ export default function ChapterChatScreen({ route }: ScreenProps<'ChapterChat'>)
         else setError('There are no group chats yet.');
       })
       .catch((e) => setError(errorText(e)));
-  }, [chatId, allowed]);
+  }, [chatId]);
 
-  if (!allowed) return <ChatShell title="Chats" error="Create an account to chat with other members." />;
   if (!chatId) return <ChatShell title="Chat" error={error} />;
   return <Conversation chatId={chatId} />;
 }

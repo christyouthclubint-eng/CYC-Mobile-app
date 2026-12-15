@@ -10,6 +10,7 @@ import { Screen } from '../components/Screen';
 import { EmptyState } from '../components/states';
 import { SermonTile } from '../components/tiles';
 import { Display, Overline, Txt } from '../components/Txt';
+import { GuestBanner } from '../components/GuestLock';
 import { Card, DateBadge, DecorCircle, HeroLabel, IconCircle, MetaLine, notify, RoundIconButton, SectionHeader, SmallPillButton } from '../components/ui';
 import { Course, CycEvent, Sermon, toCourse, toEvent, toSermon } from '../data/models';
 import { api } from '../lib/api';
@@ -92,7 +93,9 @@ export default function HomeScreen() {
   }
   const d = q.data;
 
-  if (!d.hasChapter) {
+  // Members without a chapter get a simpler home that points them to one.
+  // Guests see the full member home, with sign-up where members see their own things.
+  if (!d.hasChapter && !d.guest) {
     return (
       <Screen onRefresh={q.refresh} refreshing={q.refreshing}>
         <Header unread={d.unread} guest={d.guest} />
@@ -117,15 +120,16 @@ export default function HomeScreen() {
   const next = d.events[0];
   return (
     <Screen edgeToEdge padded={false} onRefresh={q.refresh} refreshing={q.refreshing}>
-      <NotificationPermissionSheet />
-      <HeroHeader unread={d.unread} />
+      {!d.guest ? <NotificationPermissionSheet /> : null}
+      <HeroHeader unread={d.unread} guest={d.guest} />
       <View style={{ paddingHorizontal: 16 }}>
         <QuickCircles chatUnread={d.chatUnread} />
+        {d.guest ? <GuestBanner style={{ marginTop: 0, marginBottom: 14 }} /> : null}
         {next ? <NextUpCard event={next} /> : null}
         {d.courses.length ? <KeepLearningCard courses={d.courses} /> : null}
         <AboutCycCard />
         <AnthemCard />
-        <ChapterAndSermonRow chapterName={d.chapterName} sermon={d.sermons[0]} />
+        <ChapterAndSermonRow chapterName={d.chapterName} sermon={d.sermons[0]} guest={d.guest} />
         <DonateBanner />
 
         {d.events.length > 1 ? (
@@ -186,7 +190,7 @@ function Header({ unread, guest }: { unread: number; guest: boolean }) {
 }
 
 /** Red hero: menu, your photo, greeting, search and alerts. */
-function HeroHeader({ unread }: { unread: number }) {
+function HeroHeader({ unread, guest }: { unread: number; guest: boolean }) {
   const nav = useNav();
   const insets = useSafeAreaInsets();
   const { profile } = useAuth();
@@ -209,14 +213,20 @@ function HeroHeader({ unread }: { unread: number }) {
       <View style={{ flexDirection: 'row', alignItems: 'center' }}>
         <RoundIconButton icon="menu" background={alpha('#FFFFFF', 0.16)} foreground="#FFFFFF" onPress={() => setMenu(true)} />
         <View style={{ marginLeft: 10, borderWidth: 2, borderColor: brand.gold, borderRadius: 23 }}>
-          <PersonAvatar name={profile?.display_name ?? '?'} uri={profile?.avatar_url} size={42} />
+          {guest ? (
+            <View style={{ width: 42, height: 42, borderRadius: 21, backgroundColor: '#FFFFFF', alignItems: 'center', justifyContent: 'center' }}>
+              <Image source={require('../../assets/cyc-crest.png')} style={{ width: 36, height: 36 }} resizeMode="contain" />
+            </View>
+          ) : (
+            <PersonAvatar name={profile?.display_name ?? '?'} uri={profile?.avatar_url} size={42} />
+          )}
         </View>
         <View style={{ flex: 1, marginLeft: 10 }}>
           <Txt size={11.5} color={alpha('#FFFFFF', 0.85)}>
-            {greeting()},
+            {guest ? 'Welcome to CYC,' : `${greeting()},`}
           </Txt>
           <Display size={20} color="#FFFFFF" numberOfLines={1}>
-            {firstName(profile?.display_name)} 👋
+            {guest ? 'Guest 👋' : `${firstName(profile?.display_name)} 👋`}
           </Display>
         </View>
         <RoundIconButton icon="search" background="#FFFFFF" foreground={brand.ink} onPress={() => nav.push('Search')} />
@@ -503,21 +513,21 @@ function KeepLearningCard({ courses }: { courses: Course[] }) {
   );
 }
 
-function ChapterAndSermonRow({ chapterName, sermon: s }: { chapterName: string | null; sermon?: Sermon }) {
+function ChapterAndSermonRow({ chapterName, sermon: s, guest }: { chapterName: string | null; sermon?: Sermon; guest: boolean }) {
   const { p } = useTheme();
   const nav = useNav();
   return (
     <View style={{ flexDirection: 'row', gap: 10, marginTop: 12 }}>
-      <Card color={p.green.soft} bordered={false} style={{ flex: 1 }} onPress={() => nav.push('Chapter')}>
+      <Card color={p.green.soft} bordered={false} style={{ flex: 1 }} onPress={() => nav.push(guest ? 'FindChapter' : 'Chapter')}>
         <IconCircle icon="people" tone="green" strong size={34} />
         <Overline color={p.green.onSoft} style={{ marginTop: 18 }}>
-          MY CHAPTER
+          {guest ? 'CHAPTERS' : 'MY CHAPTER'}
         </Overline>
         <Display size={17} color={p.green.onSoft} style={{ marginTop: 2 }} numberOfLines={2}>
-          {chapterName ?? 'Your chapter'}
+          {guest ? 'Find a chapter near you' : (chapterName ?? 'Your chapter')}
         </Display>
         <Txt size={11} color={p.green.onSoft} style={{ marginTop: 4 }}>
-          News, leaders and events.{' '}
+          {guest ? 'See where CYC meets.' : 'News, leaders and events.'}{' '}
           <Txt size={11} weight="bold" color={p.green.onSoft} style={{ textDecorationLine: 'underline' }}>
             Open
           </Txt>

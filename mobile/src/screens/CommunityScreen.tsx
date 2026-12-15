@@ -2,6 +2,7 @@ import React, { useEffect, useState } from 'react';
 import { ActivityIndicator, Pressable, ScrollView, TextInput, View } from 'react-native';
 
 import { useAccountGate } from '../components/AccountGate';
+import { GuestButtons } from '../components/GuestLock';
 import { ChatThumb } from '../components/ChatThumb';
 import { Icon, IconName } from '../components/Icon';
 import { BottomSheet } from '../components/overlays';
@@ -65,7 +66,7 @@ export default function CommunityScreen() {
               Community
             </Txt>
             <Display size={24} numberOfLines={1}>
-              {isGuest ? 'Welcome' : (profile?.display_name ?? '').split(' ')[0] || 'Community'}
+              {isGuest ? 'Guest' : (profile?.display_name ?? '').split(' ')[0] || 'Community'}
             </Display>
           </View>
           <RoundIconButton icon="search" onPress={() => nav.push('Search')} />
@@ -79,29 +80,19 @@ export default function CommunityScreen() {
           <Circle label="Join" icon="add" onPress={() => nav.push('InterestGroups')} />
         </ScrollView>
 
-        {isGuest ? (
-          <View style={{ paddingHorizontal: 16 }}>
-            <EmptyState
-              icon="chatbubbles-outline"
-              tone="amber"
-              title="Chat with CYC members"
-              body="Create a free account to join your country group, the international group and message other members."
-              primary={{ label: 'Create account', onPress: () => gate() }}
-            />
-          </View>
-        ) : (
+        {
           <>
             {/* Group chats: my country first, then the international group */}
             <View style={{ paddingHorizontal: 16 }}>
               <SectionHeader title="Group chats" />
             </View>
             <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={{ paddingHorizontal: 16, gap: 12, paddingBottom: 4 }}>
-              {!data && !q.error ? [0, 1].map((i) => <Skeleton key={i} style={{ width: 270, height: 150, borderRadius: 22 }} />) : null}
-              {(data?.groups ?? []).map((g) => (
-                <GroupCard key={g.id} chat={g} />
+              {!isGuest && !data && !q.error ? [0, 1].map((i) => <Skeleton key={i} style={{ width: 270, height: 150, borderRadius: 22 }} />) : null}
+              {(isGuest ? GUEST_GROUPS : (data?.groups ?? [])).map((g) => (
+                <GroupCard key={g.id} chat={g} locked={isGuest} />
               ))}
             </ScrollView>
-            {q.error && !data ? (
+            {!isGuest && q.error && !data ? (
               <View style={{ paddingHorizontal: 16 }}>
                 <EmptyState icon="cloud-offline-outline" tone="red" title="Couldn’t load chats" body={q.error} primary={{ label: 'Try again', icon: 'refresh', onPress: q.reload }} />
               </View>
@@ -129,6 +120,17 @@ export default function CommunityScreen() {
                   </Txt>
                 ) : null}
               </View>
+              {isGuest ? (
+                <View style={{ paddingHorizontal: 20, paddingTop: 10 }}>
+                  <View style={{ flexDirection: 'row', alignItems: 'center', marginBottom: 14 }}>
+                    <Icon name="lock-closed-outline" size={16} color={p.muted} />
+                    <Txt size={13} color={p.muted} style={{ marginLeft: 8, flex: 1, lineHeight: 19 }}>
+                      Message other members once you have an account.
+                    </Txt>
+                  </View>
+                  <GuestButtons />
+                </View>
+              ) : null}
               {data && !data.direct.length ? (
                 <Txt size={13} color={p.muted} style={{ paddingHorizontal: 20, paddingTop: 10, lineHeight: 19 }}>
                   No messages yet. Tap the pencil to message someone, or open a member’s profile from a group chat.
@@ -139,13 +141,13 @@ export default function CommunityScreen() {
               ))}
             </View>
           </>
-        )}
+        }
       </Screen>
 
       {/* New message button */}
-      {!isGuest && everyone ? (
+      {isGuest || everyone ? (
         <Pressable
-          onPress={() => setComposing(true)}
+          onPress={() => gate({ title: 'Create an account to chat', text: 'Members can message each other once they have an account.' }) && setComposing(true)}
           accessibilityLabel="New message"
           style={{
             position: 'absolute',
@@ -297,7 +299,13 @@ function Circle({ label, icon, bg, dot, onPress }: { label: string; icon: IconNa
   );
 }
 
-function GroupCard({ chat }: { chat: ChatSummary }) {
+/** What a guest sees: the two group chats, locked. */
+const GUEST_GROUPS: ChatSummary[] = [
+  { id: 'guest-country', kind: 'country', title: 'Your country group', subtitle: '', member_count: 0, unread_count: 0, last_message: null, last_message_at: null, other: null },
+  { id: 'guest-international', kind: 'international', title: 'CYC International', subtitle: '', member_count: 0, unread_count: 0, last_message: null, last_message_at: null, other: null },
+];
+
+function GroupCard({ chat, locked = false }: { chat: ChatSummary; locked?: boolean }) {
   const { p } = useTheme();
   const nav = useNav();
   const color = chatColor(chat);
@@ -320,12 +328,12 @@ function GroupCard({ chat }: { chat: ChatSummary }) {
         <UnreadBadge count={chat.unread_count} />
       </View>
       <Txt size={13} color={p.muted} numberOfLines={1} style={{ marginTop: 12 }}>
-        {previewText(chat.last_message)}
+        {locked ? 'Join the conversation with a free account.' : previewText(chat.last_message)}
       </Txt>
       <View style={{ flexDirection: 'row', alignItems: 'center', marginTop: 12 }}>
-        <Icon name="people-outline" size={14} color={p.muted} />
+        <Icon name={locked ? 'lock-closed-outline' : 'people-outline'} size={14} color={p.muted} />
         <Txt size={11} color={p.muted} style={{ marginLeft: 5 }}>
-          {chat.member_count.toLocaleString()} {chat.member_count === 1 ? 'member' : 'members'}
+          {locked ? 'Members only' : `${chat.member_count.toLocaleString()} ${chat.member_count === 1 ? 'member' : 'members'}`}
         </Txt>
         <Txt size={11} color={p.muted} style={{ marginLeft: 'auto' }}>
           {chatTime(chat.last_message_at)}
