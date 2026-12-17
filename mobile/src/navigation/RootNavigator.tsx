@@ -210,8 +210,12 @@ export default function RootNavigator() {
   const inApp = (signedIn && ready) || guest;
 
   React.useEffect(() => {
-    if (signedIn && ready) registerPush().catch(() => undefined);
-  }, [signedIn, ready]);
+  if (signedIn && ready) {
+    registerPush().catch((error: unknown) => {
+      console.warn("[push] Registration failed:", error);
+    });
+    }
+    }, [signedIn, ready]);
 
   // Tapping a push notification opens what it's about.
   const response = useLastNotificationResponse();

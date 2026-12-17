@@ -1,3 +1,4 @@
+
 {
   "expo": {
     "name": "CYC",
@@ -11,18 +12,19 @@
       "bundleIdentifier": "org.cyc.app"
     },
     "android": {
+      "predictiveBackGestureEnabled": false,
+      "package": "org.cyc.app",
+      "googleServicesFile": "./google-services.json",
+      "permissions": [
+        "android.permission.FOREGROUND_SERVICE",
+        "android.permission.FOREGROUND_SERVICE_MEDIA_PLAYBACK"
+      ],
       "adaptiveIcon": {
         "backgroundColor": "#990000",
         "foregroundImage": "./assets/android-icon-foreground.png",
         "backgroundImage": "./assets/android-icon-background.png",
         "monochromeImage": "./assets/android-icon-monochrome.png"
-      },
-      "predictiveBackGestureEnabled": false,
-      "package": "org.cyc.app",
-      "permissions": [
-        "android.permission.FOREGROUND_SERVICE",
-        "android.permission.FOREGROUND_SERVICE_MEDIA_PLAYBACK"
-      ]
+      }
     },
     "web": {
       "favicon": "./assets/favicon.png"
@@ -35,6 +37,12 @@
           "enableBackgroundPlayback": true,
           "microphonePermission": "CYC uses the microphone to record voice notes in chats.",
           "recordAudioAndroid": true
+        }
+      ],
+      [
+        "@react-native-google-signin/google-signin",
+        {
+          "iosUrlScheme": "com.googleusercontent.apps.1073463521407"
         }
       ],
       "expo-video",
@@ -63,14 +71,18 @@
           "cameraPermission": false,
           "microphonePermission": false
         }
+      ],
+      "expo-status-bar",
+      [
+        "expo-build-properties",
+        {
+          "android": {
+            "usesCleartextTraffic": true
+          }
+        }
       ]
     ],
     "scheme": "cyc",
-    "splash": {
-      "image": "./assets/cyc-crest.png",
-      "resizeMode": "contain",
-      "backgroundColor": "#990000"
-    },
     "extra": {
       "eas": {
         "projectId": "ed1fff4b-a5bb-4e84-89c4-7a658727efb2"

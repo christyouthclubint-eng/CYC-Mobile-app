@@ -90,6 +90,7 @@ def _create_refresh_session(
     )
 
     db.add(session)
+    db.flush()
     return refresh_token
 
 

@@ -61,3 +61,6 @@ secrets/
 
 # Email previews (python -m app.emails.cli preview)
 email-previews/
+
+# Firebase configuration
+mobile/google-services.json

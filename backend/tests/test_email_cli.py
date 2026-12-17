@@ -46,6 +46,7 @@ def test_test_explains_a_wrong_app_password(monkeypatch, capsys):
         "smtp_username": "cyc@example.com",
         "smtp_password": "wrong",
         "email_from": "CYC <cyc@example.com>",
+        "smtp_security": "starttls",
     }.items():
         monkeypatch.setattr(settings, name, value)
     assert cli.main(["test", "a@example.com"]) == 1

@@ -276,6 +276,7 @@ def test_smtp_sender_builds_and_sends_the_message(monkeypatch):
     monkeypatch.setattr(smtplib, "SMTP", FakeSmtp)
     sender = build_email_sender(
         Settings(
+            _env_file=None,
             email_backend="smtp",
             smtp_host="smtp.example.com",
             smtp_username="apikey",
@@ -302,6 +303,7 @@ def test_smtp_errors_become_retryable(monkeypatch):
     monkeypatch.setattr(smtplib, "SMTP", refuse)
     sender = SmtpEmailSender(
         Settings(
+            _env_file=None,
             email_backend="smtp",
             smtp_host="localhost",
             smtp_username="test@example.com",
@@ -441,4 +443,4 @@ def test_fakes_are_refused_in_production(overrides):
 )
 def test_bad_notification_settings_are_refused(overrides):
     with pytest.raises(ValidationError):
-        Settings(**overrides)
+        Settings(_env_file=None, **overrides)
