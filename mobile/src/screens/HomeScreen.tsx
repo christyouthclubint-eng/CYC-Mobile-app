@@ -244,7 +244,7 @@ function AboutCycCard() {
   const { p } = useTheme();
   const nav = useNav();
   const links: { label: string; icon: IconName; go: () => void }[] = [
-    { label: 'Mission', icon: 'flag', go: () => nav.push('MissionValues') },
+    { label: 'Vision', icon: 'eye', go: () => nav.push('MissionValues') },
     { label: 'Values', icon: 'checkmark-circle', go: () => nav.push('MissionValues') },
     { label: 'Leaders', icon: 'people', go: () => nav.push('Leadership') },
   ];
