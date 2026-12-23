@@ -1,7 +1,7 @@
 import { useAudioPlayer, useAudioPlayerStatus } from 'expo-audio';
 import * as WebBrowser from 'expo-web-browser';
 import React from 'react';
-import { Linking, Pressable, Share, View } from 'react-native';
+import { Image, Linking, Pressable, Share, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import { Icon, IconName } from '../components/Icon';
@@ -47,7 +47,7 @@ export function AboutScreen() {
   const nav = useNav();
   const tiles: { icon: IconName; title: string; sub: string; tone: ToneKey; go: () => void }[] = [
     { icon: 'book', title: 'History', sub: 'How CYC began', tone: 'red', go: () => nav.push('MissionValues') },
-    { icon: 'heart-outline', title: 'Mission & vision', sub: 'What we’re here to do', tone: 'amber', go: () => nav.push('MissionValues') },
+    { icon: 'heart-outline', title: 'Vision & focus', sub: 'Where we’re going', tone: 'amber', go: () => nav.push('MissionValues') },
     { icon: 'checkmark', title: 'Core values', sub: 'What we stand for', tone: 'green', go: () => nav.push('MissionValues') },
     { icon: 'people-outline', title: 'Leadership', sub: 'Who leads CYC', tone: 'red', go: () => nav.push('Leadership') },
     { icon: 'business-outline', title: 'Structure', sub: 'How CYC is organised', tone: 'amber', go: () => nav.push('Leadership') },
@@ -114,18 +114,36 @@ export function MissionValuesScreen() {
   const { p } = useTheme();
   return (
     <Screen>
-      <PageHeader title="Mission & values" />
+      <PageHeader title="Vision & values" />
       <View style={{ backgroundColor: p.red.soft, borderRadius: 18, padding: 16 }}>
-        <Overline color={p.red.onSoft}>OUR MISSION</Overline>
-        <Display size={19} color={p.red.onSoft} style={{ marginTop: 6 }}>
-          {about.mission}
+        <Overline color={p.red.onSoft}>OUR VISION</Overline>
+        <Display size={17} color={p.red.onSoft} style={{ marginTop: 6 }}>
+          {about.vision}
         </Display>
       </View>
       <View style={{ backgroundColor: p.amber.soft, borderRadius: 18, padding: 16, marginTop: 10 }}>
-        <Overline color={p.amber.onSoft}>OUR VISION</Overline>
-        <Display size={19} color={p.amber.onSoft} style={{ marginTop: 6 }}>
-          {about.vision}
+        <Overline color={p.amber.onSoft}>FUTURE ASPIRATION</Overline>
+        <Display size={17} color={p.amber.onSoft} style={{ marginTop: 6 }}>
+          {about.futureAspiration}
         </Display>
+      </View>
+      <View style={{ backgroundColor: p.green.soft, borderRadius: 18, padding: 16, marginTop: 10 }}>
+        <Overline color={p.green.onSoft}>OUR FOCUS</Overline>
+        <Display size={17} color={p.green.onSoft} style={{ marginTop: 6 }}>
+          {about.focus.title}
+        </Display>
+        <Txt size={13} color={p.green.onSoft} style={{ marginTop: 6 }}>
+          {about.focus.intro}
+        </Txt>
+        <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 6, marginTop: 10 }}>
+          {about.focus.areas.map((area) => (
+            <View key={area} style={{ backgroundColor: p.surface, borderRadius: 999, paddingVertical: 6, paddingHorizontal: 10 }}>
+              <Txt size={11.5} weight="semibold" color={p.green.onSoft}>
+                {area}
+              </Txt>
+            </View>
+          ))}
+        </View>
       </View>
       <Display size={18} style={{ marginTop: 22, marginBottom: 10 }}>
         Core values
@@ -138,84 +156,97 @@ export function MissionValuesScreen() {
                 {i + 1}
               </Txt>
             </View>
-            <View style={{ marginLeft: 12 }}>
+            <View style={{ marginLeft: 12, flex: 1 }}>
               <Txt size={13.5} weight="bold">
                 {v}
               </Txt>
               <Txt size={11} color={p.muted}>
-                [What this value means for members.]
+                {about.valueDetails[i].text}
               </Txt>
             </View>
           </View>
         </Card>
       ))}
-      <Txt size={11} color={p.muted} style={{ marginTop: 6 }}>
-        This page uses the same layout for History. All About content is managed in the Admin Portal.
-      </Txt>
     </Screen>
   );
 }
 
 export function LeadershipScreen() {
-  const { p, isDark } = useTheme();
   return (
-    <Screen>
-      <PageHeader title="Leadership" />
-      <Display size={17} style={{ marginBottom: 10 }}>
-        National leaders
-      </Display>
-      <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 10 }}>
-        {about.nationalLeaders.map((l, i) => {
-          const t = toneOf(p, l.tone);
-          return (
-            <Card key={i} padding={14} style={{ width: '48%', alignItems: 'center' }}>
-              <View style={{ width: 60, height: 60, borderRadius: 30, backgroundColor: t.soft, alignItems: 'center', justifyContent: 'center' }}>
-                <Txt size={10.5} color={isDark ? '#FFFFFF' : t.onSoft}>
-                  [Photo]
-                </Txt>
-              </View>
-              <Txt size={13} weight="bold" style={{ marginTop: 8 }}>
-                {l.name}
-              </Txt>
-              <Txt size={11} color={p.muted}>
-                {l.role}
-              </Txt>
-            </Card>
-          );
-        })}
-      </View>
+    <Screen edgeToEdge padded={false}>
+      <RedHero label="LEADERSHIP" title="Who leads CYC" subtitle="The trustees, coordinators and executives serving CYC around the world." />
+      <View style={{ padding: 16 }}>
+        <SectionTitle icon="ribbon" title="Board of Trustees" count={ABOUT.leaders.length} tone="red" />
+        <PeopleGrid tone="red" people={ABOUT.leaders.map((l) => ({ name: l.name, sub: l.role, photo: l.photo }))} />
 
-      <Display size={17} style={{ marginTop: 22, marginBottom: 10 }}>
-        How CYC is organised
-      </Display>
-      <Card padding={14}>
-        {about.structure.map((s, i) => (
-          <View key={s.title} style={{ flexDirection: 'row' }}>
-            <View style={{ alignItems: 'center' }}>
-              <IconBubble icon={s.icon} tone={s.tone} />
-              {i < about.structure.length - 1 && <View style={{ width: 2, flex: 1, minHeight: 14, backgroundColor: p.border }} />}
-            </View>
-            <View style={{ marginLeft: 12, paddingBottom: 14, flex: 1 }}>
-              <Txt size={13.5} weight="bold">
-                {s.title}
-              </Txt>
-              <Txt size={11} color={p.muted}>
-                {s.body}
-              </Txt>
-            </View>
-          </View>
-        ))}
-      </Card>
+        <SectionTitle icon="location" title="Chapter coordinators" count={ABOUT.coordinators.length} tone="amber" />
+        <PeopleGrid tone="amber" people={ABOUT.coordinators.map((c) => ({ name: c.name, sub: c.chapter, photo: c.photo }))} />
+
+        <SectionTitle icon="star" title="Executives" count={ABOUT.executives.length} tone="green" />
+        <PeopleGrid tone="green" people={ABOUT.executives.map((e) => ({ name: e.name, sub: e.role, photo: e.photo }))} />
+      </View>
     </Screen>
   );
 }
 
-function IconBubble({ icon, tone }: { icon: IconName; tone: ToneKey }) {
+function SectionTitle({ icon, title, count, tone }: { icon: IconName; title: string; count: number; tone: ToneKey }) {
   const { p } = useTheme();
-  const t = toneOf(p, tone);
+  const c = toneOf(p, tone);
   return (
-    <View style={{ width: 32, height: 32, borderRadius: 16, backgroundColor: t.strong, alignItems: 'center', justifyContent: 'center' }}>
-      <Icon name={icon} size={15} color={t.onStrong} />
+    <View style={{ flexDirection: 'row', alignItems: 'center', marginTop: 18, marginBottom: 12 }}>
+      <View style={{ width: 4, height: 26, borderRadius: 2, backgroundColor: c.strong, marginRight: 10 }} />
+      <View style={{ width: 30, height: 30, borderRadius: 15, backgroundColor: c.soft, alignItems: 'center', justifyContent: 'center' }}>
+        <Icon name={icon} size={15} color={c.onSoft} />
+      </View>
+      <Display size={18} style={{ marginLeft: 10, flex: 1 }}>
+        {title}
+      </Display>
+      <View style={{ backgroundColor: c.soft, borderRadius: 999, paddingHorizontal: 10, paddingVertical: 3 }}>
+        <Txt size={11} weight="bold" color={c.onSoft}>
+          {count}
+        </Txt>
+      </View>
+    </View>
+  );
+}
+
+function PeopleGrid({ people, tone }: { people: { name: string; sub: string; photo: number | null }[]; tone: ToneKey }) {
+  const { p } = useTheme();
+  const c = toneOf(p, tone);
+  return (
+    <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 10 }}>
+      {people.map((person, i) => (
+        <View
+          key={i}
+          style={{
+            width: '48%',
+            backgroundColor: p.surface,
+            borderRadius: 20,
+            borderWidth: 1,
+            borderColor: p.border,
+            overflow: 'hidden',
+            alignItems: 'center',
+            paddingBottom: 14,
+          }}
+        >
+          <View style={{ alignSelf: 'stretch', height: 46, backgroundColor: c.strong, overflow: 'hidden' }}>
+            <DecorCircle size={70} color={brand.gold} top={-30} right={-20} />
+          </View>
+          <View style={{ marginTop: -36, width: 76, height: 76, borderRadius: 38, borderWidth: 3, borderColor: brand.gold, backgroundColor: p.surface, alignItems: 'center', justifyContent: 'center', overflow: 'hidden' }}>
+            {person.photo
+              ? React.createElement(Image, { source: person.photo, style: { width: 70, height: 70, borderRadius: 35 } })
+              : <Icon name="person" size={32} color={c.onSoft} />}
+          </View>
+          <Txt size={13.5} weight="bold" numberOfLines={2} style={{ marginTop: 8, textAlign: 'center', paddingHorizontal: 8 }}>
+            {person.name}
+          </Txt>
+          <View style={{ marginTop: 6, backgroundColor: c.soft, borderRadius: 999, paddingHorizontal: 10, paddingVertical: 4 }}>
+            <Txt size={10.5} weight="semibold" color={c.onSoft}>
+              {person.sub}
+            </Txt>
+          </View>
+        </View>
+      ))}
     </View>
   );
 }
