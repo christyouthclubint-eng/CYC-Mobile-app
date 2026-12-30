@@ -129,13 +129,28 @@ class S3ObjectStorage:
 
         self.bucket = config.storage_bucket
         self.public_base_url = config.storage_public_base_url.rstrip("/")
+        # Talk to the bucket's own region (https://BUCKET.s3.REGION.amazonaws.com).
+        # Left to itself boto3 signs links for the global s3.amazonaws.com
+        # address. AWS answers those with a redirect for buckets outside
+        # us-east-1 (or refuses them in opt-in regions such as af-south-1),
+        # and a browser upload can't follow that redirect, so the dashboard
+        # shows "Failed to fetch".
+        endpoint_url = config.storage_endpoint_url or None
+        if endpoint_url is None and config.storage_region:
+            endpoint_url = f"https://s3.{config.storage_region}.amazonaws.com"
         self.client = boto3.client(
             "s3",
             region_name=config.storage_region,
-            endpoint_url=config.storage_endpoint_url or None,
+            endpoint_url=endpoint_url,
             aws_access_key_id=config.storage_access_key_id or None,
             aws_secret_access_key=config.storage_secret_access_key or None,
-            config=Config(signature_version="s3v4"),
+            config=Config(
+                signature_version="s3v4",
+                # Virtual-hosted links (bucket in the host name), which AWS
+                # prefers; S3-compatible services with their own endpoint
+                # keep path-style links.
+                s3={"addressing_style": "path" if config.storage_endpoint_url else "virtual"},
+            ),
         )
         # Files are encrypted at rest. Off for S3-compatible services that
         # don't support it (STORAGE_ENDPOINT_URL set).

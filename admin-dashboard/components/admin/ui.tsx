@@ -4,10 +4,12 @@ import {
   type ReactNode,
   useEffect,
   useId,
+  useLayoutEffect,
   useMemo,
   useRef,
   useState,
 } from "react";
+import { createPortal } from "react-dom";
 import { Icon, type IconName } from "./icons";
 
 /* ------------------------------------------------------------------ */
@@ -867,6 +869,16 @@ export function usePaged<T>(items: T[], perPage = 10) {
 }
 
 /** Kebab (⋮) menu for table rows. */
+const MENU_WIDTH = 192;
+const MENU_GAP = 4;
+
+/**
+ * The "⋮" menu on table rows and cards.
+ *
+ * The menu is drawn on top of the page (in a portal on <body>), not inside
+ * the table, so a table's scroll box can't clip it. It opens below the
+ * button, or above it when there isn't room, and closes on scroll.
+ */
 export function RowMenu({
   actions,
   label = "Actions",
@@ -877,62 +889,118 @@ export function RowMenu({
   horizontal?: boolean;
 }) {
   const [open, setOpen] = useState(false);
-  const ref = useRef<HTMLDivElement>(null);
+  const [pos, setPos] = useState<{ top: number; left: number } | null>(null);
+  const buttonRef = useRef<HTMLButtonElement>(null);
+  const menuRef = useRef<HTMLDivElement>(null);
   const menuId = useId();
+
+  // Place the menu next to the button, keeping it inside the window.
+  useLayoutEffect(() => {
+    if (!open) return;
+    const place = () => {
+      const button = buttonRef.current?.getBoundingClientRect();
+      if (!button) return;
+      const height = menuRef.current?.offsetHeight ?? actions.length * 36 + 8;
+      const below = button.bottom + MENU_GAP;
+      const fitsBelow = below + height <= window.innerHeight - 8;
+      const top = fitsBelow ? below : Math.max(8, button.top - MENU_GAP - height);
+      const left = Math.min(Math.max(8, button.right - MENU_WIDTH), window.innerWidth - MENU_WIDTH - 8);
+      setPos({ top, left });
+    };
+    place();
+    // Measure again once the menu has rendered and its height is known.
+    const frame = requestAnimationFrame(place);
+    return () => cancelAnimationFrame(frame);
+  }, [open, actions.length]);
 
   useEffect(() => {
     if (!open) return;
     const close = (e: MouseEvent) => {
-      if (!ref.current?.contains(e.target as Node)) setOpen(false);
+      const target = e.target as Node;
+      if (buttonRef.current?.contains(target) || menuRef.current?.contains(target)) return;
+      setOpen(false);
     };
-    const esc = (e: KeyboardEvent) => e.key === "Escape" && setOpen(false);
+    const esc = (e: KeyboardEvent) => {
+      if (e.key === "Escape") {
+        setOpen(false);
+        buttonRef.current?.focus();
+      }
+    };
+    // The menu is fixed to the window, so close it rather than leave it
+    // floating when the page or a table scrolls underneath it.
+    const dismiss = (e: Event) => {
+      if (menuRef.current?.contains(e.target as Node)) return;
+      setOpen(false);
+    };
     document.addEventListener("mousedown", close);
     document.addEventListener("keydown", esc);
+    window.addEventListener("scroll", dismiss, true);
+    window.addEventListener("resize", dismiss);
     return () => {
       document.removeEventListener("mousedown", close);
       document.removeEventListener("keydown", esc);
+      window.removeEventListener("scroll", dismiss, true);
+      window.removeEventListener("resize", dismiss);
     };
   }, [open]);
 
+  const menu =
+    open && typeof document !== "undefined"
+      ? createPortal(
+          <div
+            ref={menuRef}
+            id={menuId}
+            role="menu"
+            style={{
+              position: "fixed",
+              top: pos?.top ?? -9999,
+              left: pos?.left ?? -9999,
+              width: MENU_WIDTH,
+              visibility: pos ? "visible" : "hidden",
+            }}
+            className="z-[100] overflow-hidden rounded-xl border border-line bg-white py-1 shadow-lg"
+          >
+            {actions.map((a) => (
+              <button
+                key={a.label}
+                role="menuitem"
+                type="button"
+                onClick={() => {
+                  setOpen(false);
+                  a.onSelect();
+                }}
+                className={cx(
+                  "flex w-full items-center gap-2.5 px-3.5 py-2 text-left text-sm hover:bg-canvas",
+                  a.danger ? "text-brand" : "text-ink",
+                )}
+              >
+                {a.icon ? <Icon name={a.icon} size={16} /> : null}
+                {a.label}
+              </button>
+            ))}
+          </div>,
+          document.body,
+        )
+      : null;
+
   return (
-    <div ref={ref} className="relative inline-block">
+    <div className="relative inline-block">
       <button
+        ref={buttonRef}
         type="button"
         aria-label={label}
         aria-haspopup="menu"
         aria-expanded={open}
-        aria-controls={menuId}
-        onClick={() => setOpen((v) => !v)}
+        aria-controls={open ? menuId : undefined}
+        onClick={() => {
+          setPos(null);
+          setOpen((v) => !v);
+        }}
         className="flex h-8 w-8 items-center justify-center rounded-lg text-ink hover:bg-canvas"
       >
         <Icon name={horizontal ? "moreH" : "more"} size={18} />
       </button>
-      {open ? (
-        <div
-          id={menuId}
-          role="menu"
-          className="absolute right-0 z-30 mt-1 w-48 overflow-hidden rounded-xl border border-line bg-white py-1 shadow-lg"
-        >
-          {actions.map((a) => (
-            <button
-              key={a.label}
-              role="menuitem"
-              type="button"
-              onClick={() => {
-                setOpen(false);
-                a.onSelect();
-              }}
-              className={cx(
-                "flex w-full items-center gap-2.5 px-3.5 py-2 text-left text-sm hover:bg-canvas",
-                a.danger ? "text-brand" : "text-ink",
-              )}
-            >
-              {a.icon ? <Icon name={a.icon} size={16} /> : null}
-              {a.label}
-            </button>
-          ))}
-        </div>
-      ) : null}
+      {menu}
     </div>
   );
 }

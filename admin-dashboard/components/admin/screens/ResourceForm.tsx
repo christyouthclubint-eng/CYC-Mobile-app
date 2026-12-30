@@ -85,7 +85,16 @@ async function uploadFile(resourceId: string, file: File) {
     `resources/${resourceId}/file/upload-intent`,
     { method: "POST", body: JSON.stringify({ content_type: file.type, size_bytes: file.size }) },
   );
-  const put = await fetch(intent.upload_url, { method: intent.method, headers: intent.headers, body: file });
+  let put: Response;
+  try {
+    put = await fetch(intent.upload_url, { method: intent.method, headers: intent.headers, body: file });
+  } catch {
+    // The browser blocked the upload before storage answered. Almost always
+    // the bucket's CORS settings, which must allow PUT from this website.
+    throw new Error(
+      `the storage bucket refused the upload from ${window.location.origin}. Add this website to the bucket's CORS settings`,
+    );
+  }
   if (!put.ok) throw new Error(`The file upload failed (${put.status}).`);
   await api(`resources/${resourceId}/file/confirm`, {
     method: "POST",
