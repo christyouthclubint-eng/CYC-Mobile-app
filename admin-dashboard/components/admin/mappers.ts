@@ -151,10 +151,16 @@ export function mapDepartment(d: ApiDepartment): DepartmentRow {
 
 /* ---------- Posts and comments ---------- */
 
+export type PostScope = "platform" | "chapter" | "department";
+
 export type ApiPost = {
   id: string;
-  chapter_id: string;
+  scope?: PostScope;
+  chapter_id: string | null;
+  department_id?: string | null;
   author_id: string;
+  author_name?: string | null;
+  author_avatar_url?: string | null;
   body: string;
   comment_count: number;
   created_at: string;
@@ -166,6 +172,8 @@ export type ApiComment = {
   id: string;
   post_id: string;
   author_id: string;
+  author_name?: string | null;
+  author_avatar_url?: string | null;
   body: string;
   created_at: string;
   updated_at: string;

@@ -10,7 +10,8 @@ import {
   useAudioRecorderState,
 } from 'expo-audio';
 import React, { useCallback, useEffect, useRef, useState } from 'react';
-import { ActivityIndicator, Image, KeyboardAvoidingView, Platform, Pressable, ScrollView, type ScrollViewInstance, TextInput, View } from 'react-native';
+import { ActivityIndicator, Image, KeyboardAvoidingView, Pressable, ScrollView, type ScrollViewInstance, TextInput, View } from 'react-native';
+import { useKeyboardVisible } from '../lib/keyboard';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import { ChatThumb } from '../components/ChatThumb';
@@ -99,11 +100,16 @@ function Conversation({ chatId }: { chatId: string }) {
   const [confirmDelete, setConfirmDelete] = useState<Shown | null>(null);
   const scrollRef = useRef<ScrollViewInstance>(null);
   const stick = useRef(true);
+  const keyboardOpen = useKeyboardVisible();
   const latest = useRef<string | null>(null);
 
   const recorder = useAudioRecorder(RecordingPresets.HIGH_QUALITY);
   const recState = useAudioRecorderState(recorder, 500);
   const [recording, setRecording] = useState(false);
+
+  useEffect(() => {
+    if (keyboardOpen) setTimeout(() => scrollRef.current?.scrollToEnd({ animated: true }), 60);
+  }, [keyboardOpen]);
 
   // First page, then poll for new messages.
   const loadFirst = useCallback(async () => {
@@ -290,7 +296,7 @@ function Conversation({ chatId }: { chatId: string }) {
   const subtitle = !chat ? '' : isDm ? (chat.other?.subtitle ?? 'CYC member') : `${chat.member_count.toLocaleString()} ${chat.member_count === 1 ? 'member' : 'members'} · ${chat.subtitle}`;
 
   return (
-    <KeyboardAvoidingView style={{ flex: 1, backgroundColor: p.bg }} behavior={Platform.OS === 'ios' ? 'padding' : undefined}>
+    <KeyboardAvoidingView style={{ flex: 1, backgroundColor: p.bg }} behavior="padding">
       {/* Header */}
       <View
         style={{
@@ -397,7 +403,7 @@ function Conversation({ chatId }: { chatId: string }) {
           alignItems: 'center',
           paddingHorizontal: 12,
           paddingTop: 8,
-          paddingBottom: Math.max(insets.bottom, 10),
+          paddingBottom: keyboardOpen ? 8 : Math.max(insets.bottom, 10),
           borderTopWidth: attachOpen ? 0 : 1,
           borderTopColor: p.border,
           backgroundColor: p.bg,

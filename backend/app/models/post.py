@@ -1,7 +1,7 @@
 import uuid
 from datetime import datetime, timezone
 
-from sqlalchemy import DateTime, ForeignKey, Index, Text
+from sqlalchemy import CheckConstraint, DateTime, ForeignKey, Index, String, Text
 from sqlalchemy.orm import Mapped, mapped_column
 from sqlalchemy.types import Uuid
 
@@ -12,12 +12,29 @@ def utc_now() -> datetime:
     return datetime.now(timezone.utc)
 
 
+class PostScope:
+    """Where a post lives. Admins post in all three; Members only in their Chapter."""
+
+    CHAPTER = "chapter"
+    DEPARTMENT = "department"
+    PLATFORM = "platform"
+    ALL = (CHAPTER, DEPARTMENT, PLATFORM)
+
+
 class Post(Base):
     __tablename__ = "posts"
 
     __table_args__ = (
         # Chapter feed: newest first, ties broken by id.
         Index("ix_posts_chapter_feed", "chapter_id", "created_at", "id"),
+        # Department and platform feeds.
+        Index("ix_posts_scope_feed", "scope", "department_id", "created_at", "id"),
+        CheckConstraint(
+            "(scope = 'chapter' AND chapter_id IS NOT NULL AND department_id IS NULL)"
+            " OR (scope = 'department' AND department_id IS NOT NULL AND chapter_id IS NULL)"
+            " OR (scope = 'platform' AND chapter_id IS NULL AND department_id IS NULL)",
+            name="ck_posts_scope_target",
+        ),
     )
 
     id: Mapped[uuid.UUID] = mapped_column(
@@ -25,10 +42,21 @@ class Post(Base):
         primary_key=True,
         default=uuid.uuid4,
     )
-    chapter_id: Mapped[uuid.UUID] = mapped_column(
+    scope: Mapped[str] = mapped_column(
+        String(20),
+        nullable=False,
+        default=PostScope.CHAPTER,
+        server_default=PostScope.CHAPTER,
+    )
+    chapter_id: Mapped[uuid.UUID | None] = mapped_column(
         Uuid(as_uuid=True),
         ForeignKey("chapters.id", ondelete="CASCADE"),
-        nullable=False,
+        nullable=True,
+    )
+    department_id: Mapped[uuid.UUID | None] = mapped_column(
+        Uuid(as_uuid=True),
+        ForeignKey("departments.id", ondelete="CASCADE"),
+        nullable=True,
     )
     author_id: Mapped[uuid.UUID] = mapped_column(
         Uuid(as_uuid=True),

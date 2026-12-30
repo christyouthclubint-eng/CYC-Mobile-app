@@ -75,6 +75,7 @@ import OnboardingScreen from "../screens/OnboardingScreen";
 import PersonScreen from "../screens/PersonScreen";
 import PaymentResultScreen from "../screens/PaymentResultScreen";
 import SecurityScreen from "../screens/SecurityScreen";
+import { PostScreen, PostsScreen } from "../screens/PostScreens";
 import { membersOnly } from "../components/GuestLock";
 import { AccountGateProvider } from "../components/AccountGate";
 import { useAuth } from "../lib/auth";
@@ -121,6 +122,18 @@ const linking: LinkingOptions<RootStackParamList> = {
   },
 };
 
+const LockedPosts = membersOnly(PostsScreen, {
+  title: "Posts",
+  heading: "Join the conversation",
+  text: "Create a free account to read updates from CYC International, your chapter and your department, and to comment.",
+  icon: "newspaper-outline",
+});
+const LockedPost = membersOnly(PostScreen, {
+  title: "Post",
+  heading: "Join the conversation",
+  text: "Create a free account to read posts and comment.",
+  icon: "newspaper-outline",
+});
 const LockedNotifications = membersOnly(NotificationsScreen, {
   title: "Notifications",
   text: "Create a free account to get news from your chapter, event reminders and replies to your messages.",
@@ -210,12 +223,8 @@ export default function RootNavigator() {
   const inApp = (signedIn && ready) || guest;
 
   React.useEffect(() => {
-  if (signedIn && ready) {
-    registerPush().catch((error: unknown) => {
-      console.warn("[push] Registration failed:", error);
-    });
-    }
-    }, [signedIn, ready]);
+    if (signedIn && ready) registerPush().catch(() => undefined);
+  }, [signedIn, ready]);
 
   // Tapping a push notification opens what it's about.
   const response = useLastNotificationResponse();
@@ -340,6 +349,8 @@ export default function RootNavigator() {
                 name="DepartmentDetail"
                 component={DepartmentDetailScreen}
               />
+              <Stack.Screen name="Posts" component={LockedPosts} />
+              <Stack.Screen name="Post" component={LockedPost} />
               <Stack.Screen
                 name="InterestGroups"
                 component={InterestGroupsScreen}

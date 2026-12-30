@@ -263,10 +263,16 @@ export type AnswerResult = { correct: boolean; correct_index: number; explanatio
 
 export type Leader = { user_id: string; display_name: string; role: string };
 
+export type PostScope = "platform" | "chapter" | "department";
+
 export type Post = {
   id: string;
-  chapter_id: string;
+  scope?: PostScope;
+  chapter_id: string | null;
+  department_id?: string | null;
   author_id: string;
+  author_name?: string | null;
+  author_avatar_url?: string | null;
   body: string;
   comment_count: number;
   created_at: string;
@@ -277,8 +283,11 @@ export type Comment = {
   id: string;
   post_id: string;
   author_id: string;
+  author_name?: string | null;
+  author_avatar_url?: string | null;
   body: string;
   created_at: string;
+  edited_at?: string | null;
 };
 
 export type SearchType = "chapters" | "people" | "posts" | "events" | "resources";
@@ -317,6 +326,8 @@ export type Home = {
   live_now: Meeting[];
   upcoming_events: EventItem[];
   recent_posts: Post[];
+  /** Latest platform-wide posts from the CYC admins. */
+  announcements?: Post[];
   new_resources: Resource[];
   continue_learning: Course[];
 };

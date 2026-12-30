@@ -12,10 +12,13 @@ export function openNotification(data: Data): boolean {
   const event = s("event_id");
   const resource = s("resource_id");
   const chapter = s("chapter_id");
+  // A removed post is gone, so only open posts that still exist.
+  const post = s("kind") === "post" ? null : s("post_id");
   if (chat) go("ChapterChat", { chatId: chat });
   else if (s("payment_id")) go("Donate");
   else if (event) go("EventDetail", { eventId: event });
   else if (resource) go("SermonPlayer", { sermonId: resource });
+  else if (post) go("Post", { postId: post });
   else if (chapter) go("Chapter", { chapterId: chapter });
   else return false;
   return true;

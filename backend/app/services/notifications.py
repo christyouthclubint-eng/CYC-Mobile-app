@@ -335,7 +335,7 @@ def content_removed(
     db: Session,
     kind: str,
     owner_id: UserId,
-    chapter_id: uuid.UUID,
+    chapter_id: uuid.UUID | None,
     actor_id: UserId,
     data: dict,
 ) -> None:

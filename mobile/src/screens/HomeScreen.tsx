@@ -6,6 +6,7 @@ import { AppMenu } from '../components/AppMenu';
 import { CourseCard } from '../components/CourseCard';
 import { Icon, IconName } from '../components/Icon';
 import { PersonAvatar } from '../components/PersonAvatar';
+import { PostCard } from '../components/PostCard';
 import { Screen } from '../components/Screen';
 import { EmptyState } from '../components/states';
 import { SermonTile } from '../components/tiles';
@@ -17,7 +18,7 @@ import { api } from '../lib/api';
 import { useAuth } from '../lib/auth';
 import { takeFlash } from '../lib/flash';
 import { InterestGroup, INTEREST_GROUPS, useInterestGroups } from '../lib/groups';
-import type { ChatList, Course as ApiCourse, EventItem, Home as HomeData, Page, Resource } from '../lib/types';
+import type { ChatList, Course as ApiCourse, EventItem, Home as HomeData, Page, Post, Resource } from '../lib/types';
 import { useApi } from '../lib/useApi';
 import { useNav } from '../navigation/types';
 import { alpha, brand } from '../theme/palette';
@@ -33,6 +34,7 @@ type Bundle = {
   events: CycEvent[];
   sermons: Sermon[];
   courses: Course[];
+  announcements: Post[];
 };
 
 const emptyPage = <T,>(): Page<T> => ({ items: [], next_cursor: null });
@@ -59,6 +61,7 @@ export default function HomeScreen() {
         events: ev.items.map((e, i) => toEvent(e, i)),
         sermons: res.items.map((r) => toSermon(r)),
         courses: co.items.map(toCourse),
+        announcements: [],
       };
     }
     const [home, more, chats] = await Promise.all([
@@ -77,6 +80,7 @@ export default function HomeScreen() {
       events: home.upcoming_events.map((e, i) => toEvent(e, i, home.membership.chapter_name)),
       sermons: home.new_resources.map((r) => toSermon(r)),
       courses: courses.map(toCourse),
+      announcements: home.announcements ?? [],
     };
   }, [isGuest, membership?.chapter_id]);
 
@@ -100,6 +104,7 @@ export default function HomeScreen() {
       <Screen onRefresh={q.refresh} refreshing={q.refreshing}>
         <Header unread={d.unread} guest={d.guest} />
         <NoChapterHero />
+        <Announcements posts={d.announcements} />
         {d.events[0] ? (
           <>
             <SectionHeader title="Coming up" action="See all" onAction={() => nav.navigate('Tabs', { screen: 'Events' })} />
@@ -126,6 +131,7 @@ export default function HomeScreen() {
         <QuickCircles chatUnread={d.chatUnread} />
         {d.guest ? <GuestBanner style={{ marginTop: 0, marginBottom: 14 }} /> : null}
         {next ? <NextUpCard event={next} /> : null}
+        {!d.guest ? <Announcements posts={d.announcements} /> : null}
         {d.courses.length ? <KeepLearningCard courses={d.courses} /> : null}
         <AboutCycCard />
         <AnthemCard />
@@ -244,7 +250,7 @@ function AboutCycCard() {
   const { p } = useTheme();
   const nav = useNav();
   const links: { label: string; icon: IconName; go: () => void }[] = [
-    { label: 'Vision', icon: 'eye', go: () => nav.push('MissionValues') },
+    { label: 'Mission', icon: 'flag', go: () => nav.push('MissionValues') },
     { label: 'Values', icon: 'checkmark-circle', go: () => nav.push('MissionValues') },
     { label: 'Leaders', icon: 'people', go: () => nav.push('Leadership') },
   ];
@@ -677,5 +683,37 @@ function StartLearningCard({ course: c }: { course: Course }) {
         </View>
       </View>
     </Card>
+  );
+}
+
+/** Latest platform-wide posts from the CYC admins. Admins also get a way in to post. */
+function Announcements({ posts }: { posts: Post[] }) {
+  const nav = useNav();
+  const { p } = useTheme();
+  const { user } = useAuth();
+  const isAdmin = user?.account_role === 'admin';
+  const open = () => nav.push('Posts', { scope: 'platform', title: 'Announcements' });
+  if (!posts.length && !isAdmin) return null;
+  return (
+    <>
+      <SectionHeader title="From CYC International" action={posts.length ? 'See all' : undefined} onAction={open} />
+      {posts.slice(0, 2).map((post) => (
+        <PostCard key={post.id} post={post} lines={4} fallbackAuthor="CYC International" onPress={() => nav.push('Post', { postId: post.id, title: 'Announcement' })} />
+      ))}
+      {isAdmin ? (
+        <Card onPress={open} style={{ marginBottom: 10, flexDirection: 'row', alignItems: 'center' }}>
+          <IconCircle icon="megaphone-outline" tone="red" />
+          <View style={{ flex: 1, marginLeft: 12 }}>
+            <Txt size={13.5} weight="bold">
+              Post to every member
+            </Txt>
+            <Txt size={11.5} color={p.muted}>
+              Platform-wide posts show here for everyone.
+            </Txt>
+          </View>
+          <Icon name="chevron-forward" size={18} color={p.muted} />
+        </Card>
+      ) : null}
+    </>
   );
 }

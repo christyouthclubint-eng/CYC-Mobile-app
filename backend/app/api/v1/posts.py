@@ -1,4 +1,8 @@
-"""Post and comment endpoints. Posts are created through /chapters/{id}/posts."""
+"""Post and comment endpoints.
+
+Chapter posts are created through /chapters/{id}/posts. Platform-wide posts
+live at /platform/posts and department posts at /departments/{id}/posts.
+"""
 
 from typing import Annotated
 from uuid import UUID
@@ -14,6 +18,7 @@ from app.schemas.post import (
     CommentCreate,
     CommentRead,
     CommentUpdate,
+    PostCreate,
     PostRead,
     PostUpdate,
 )
@@ -26,6 +31,51 @@ CurrentUserId = Annotated[UserId, Depends(get_current_user_id)]
 DbSession = Annotated[Session, Depends(get_db)]
 Limit = Annotated[int, Query(ge=1, le=MAX_PAGE_SIZE)]
 Cursor = Annotated[str | None, Query(max_length=200)]
+
+
+@router.get("/platform/posts", response_model=Page[PostRead])
+def list_platform_posts(
+    user_id: CurrentUserId,
+    db: DbSession,
+    limit: Limit = DEFAULT_PAGE_SIZE,
+    cursor: Cursor = None,
+):
+    """Posts for the whole platform, newest first. Every signed-in user sees them."""
+    items, next_cursor = posts.list_platform_feed(db, user_id, limit, cursor)
+    return Page(items=items, next_cursor=next_cursor)
+
+
+@router.post(
+    "/platform/posts", response_model=PostRead, status_code=status.HTTP_201_CREATED
+)
+def create_platform_post(data: PostCreate, user_id: CurrentUserId, db: DbSession):
+    """Platform admins only."""
+    return posts.create_platform_post(db, user_id, data)
+
+
+@router.get("/departments/{department_id}/posts", response_model=Page[PostRead])
+def list_department_posts(
+    department_id: UUID,
+    user_id: CurrentUserId,
+    db: DbSession,
+    limit: Limit = DEFAULT_PAGE_SIZE,
+    cursor: Cursor = None,
+):
+    """A department's posts, for its Members and platform staff."""
+    items, next_cursor = posts.list_department_feed(db, user_id, department_id, limit, cursor)
+    return Page(items=items, next_cursor=next_cursor)
+
+
+@router.post(
+    "/departments/{department_id}/posts",
+    response_model=PostRead,
+    status_code=status.HTTP_201_CREATED,
+)
+def create_department_post(
+    department_id: UUID, data: PostCreate, user_id: CurrentUserId, db: DbSession
+):
+    """Platform admins only."""
+    return posts.create_department_post(db, user_id, department_id, data)
 
 
 @router.get("/posts/{post_id}", response_model=PostRead)

@@ -66,6 +66,10 @@ def delete_department(db: Session, actor_id: UserId, department_id: uuid.UUID) -
     if row is None:
         raise NotFound("department_not_found", "Department not found.")
     # user_profiles.department_id uses SET NULL, so members remain intact.
+    # The department's posts go with it, with their comments and reactions.
+    from app.services.posts import delete_posts
+
+    delete_posts(db, department_id=department_id)
     db.delete(row)
     db.commit()
 

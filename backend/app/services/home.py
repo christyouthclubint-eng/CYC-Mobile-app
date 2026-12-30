@@ -27,6 +27,7 @@ def home(db: Session, user_id: UserId) -> HomeRead:
     recent = []
     if me.chapter_id is not None:
         recent, _ = posts.list_feed(db, user_id, me.chapter_id, SECTION_SIZE, None)
+    announcements, _ = posts.list_platform_feed(db, user_id, 3, None)
     new_resources, _ = resources.list_resources(db, user_id, SECTION_SIZE, None)
     enrolled = courses.list_courses(db, user_id, limit=20, enrolled=True).items
     learning = [c for c in enrolled if c.completed_at is None][:SECTION_SIZE]
@@ -37,6 +38,7 @@ def home(db: Session, user_id: UserId) -> HomeRead:
         live_now=live,
         upcoming_events=upcoming,
         recent_posts=recent,
+        announcements=announcements,
         new_resources=new_resources,
         continue_learning=learning,
     )

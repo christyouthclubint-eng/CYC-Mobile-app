@@ -6,14 +6,16 @@ import { useAccountGate } from '../components/AccountGate';
 import { Icon } from '../components/Icon';
 import { Dialog } from '../components/overlays';
 import { PageHeader } from '../components/PageHeader';
+import { PostCard } from '../components/PostCard';
 import { Screen } from '../components/Screen';
 import { EmptyState, Skeleton } from '../components/states';
 import { Display, Overline, Txt } from '../components/Txt';
-import { DecorCircle, GroupedCard, notify, OutlineButton, PrimaryButton, RoundIconButton, SmallPillButton, StatusPill } from '../components/ui';
+import { Card, DecorCircle, GroupedCard, notify, OutlineButton, PrimaryButton, RoundIconButton, SmallPillButton, StatusPill } from '../components/ui';
 import { toneFor } from '../data/models';
 import { api, errorText } from '../lib/api';
 import { useAuth } from '../lib/auth';
-import type { Department } from '../lib/types';
+import { isStaff } from '../lib/posts';
+import type { Department, Page, Post } from '../lib/types';
 import { useApi } from '../lib/useApi';
 import { ScreenProps, useNav } from '../navigation/types';
 import { brand, tone as toneOf, ToneKey } from '../theme/palette';
@@ -183,7 +185,7 @@ export function DepartmentDetailScreen({ route }: ScreenProps<'DepartmentDetail'
   const { p, isDark } = useTheme();
   const nav = useNav();
   const insets = useSafeAreaInsets();
-  const { membership } = useAuth();
+  const { membership, user } = useAuth();
   const { deptId } = route.params;
   const q = useApi(() => api<Department[]>('/departments'), [deptId]);
   const a = useDepartmentActions();
@@ -263,6 +265,8 @@ export function DepartmentDetailScreen({ route }: ScreenProps<'DepartmentDetail'
           </>
         ) : null}
 
+        {isMine || isStaff(user) ? <DepartmentPosts deptId={d.id} name={d.name} /> : null}
+
         <View style={{ backgroundColor: p.amber.soft, borderRadius: 16, padding: 14, marginTop: 20 }}>
           <Txt size={12.5} color={p.amber.onSoft} style={{ lineHeight: 18 }}>
             Your chapter leaders share when and where the team meets. Check your chapter page and chapter chat for updates.
@@ -276,5 +280,39 @@ export function DepartmentDetailScreen({ route }: ScreenProps<'DepartmentDetail'
       </View>
       {a.dialogs}
     </Screen>
+  );
+}
+
+/** The latest department posts, for its Members and CYC staff. */
+function DepartmentPosts({ deptId, name }: { deptId: string; name: string }) {
+  const { p } = useTheme();
+  const nav = useNav();
+  const q = useApi(() => api<Page<Post>>(`/departments/${deptId}/posts`, { query: { limit: 3 } }), [deptId]);
+  const open = () => nav.push('Posts', { scope: 'department', id: deptId, title: name });
+  const posts = q.data?.items ?? [];
+  return (
+    <>
+      <View style={{ flexDirection: 'row', alignItems: 'center', marginTop: 22, marginBottom: 10 }}>
+        <Txt size={15} weight="bold" style={{ flex: 1 }}>
+          Department posts
+        </Txt>
+        <Pressable onPress={open} hitSlop={8}>
+          <Txt size={12.5} weight="bold" color={p.link} style={{ textDecorationLine: 'underline' }}>
+            See all
+          </Txt>
+        </Pressable>
+      </View>
+      {q.loading ? <Skeleton style={{ height: 100, borderRadius: 18 }} /> : null}
+      {!q.loading && !posts.length ? (
+        <Card onPress={open}>
+          <Txt size={13} color={p.muted}>
+            {q.error ? q.error : 'No posts yet. Updates for this department will show here.'}
+          </Txt>
+        </Card>
+      ) : null}
+      {posts.map((post) => (
+        <PostCard key={post.id} post={post} lines={4} fallbackAuthor="CYC International" onPress={() => nav.push('Post', { postId: post.id, title: name })} />
+      ))}
+    </>
   );
 }

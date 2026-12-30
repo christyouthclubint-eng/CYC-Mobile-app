@@ -31,6 +31,8 @@ export type RootStackParamList = {
   FindChapter: undefined;
   Departments: undefined;
   DepartmentDetail: { deptId: string };
+  Posts: { scope: 'platform' | 'chapter' | 'department'; id?: string; title: string };
+  Post: { postId: string; title?: string };
   InterestGroups: undefined;
   GroupDetail: { groupId: string };
   Person: { userId: string };

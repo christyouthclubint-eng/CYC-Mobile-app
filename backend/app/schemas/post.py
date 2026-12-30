@@ -1,6 +1,6 @@
 """Request and response schemas for posts and comments."""
 
-from typing import Annotated
+from typing import Annotated, Literal
 from uuid import UUID
 
 from pydantic import BaseModel, ConfigDict, StringConstraints
@@ -31,8 +31,12 @@ class PostRead(BaseModel):
     model_config = ConfigDict(from_attributes=True)
 
     id: UUID
-    chapter_id: UUID
+    scope: Literal["chapter", "department", "platform"] = "chapter"
+    chapter_id: UUID | None
+    department_id: UUID | None = None
     author_id: UUID
+    author_name: str | None = None
+    author_avatar_url: str | None = None
     body: str
     comment_count: int
     created_at: UtcDatetime
@@ -58,6 +62,8 @@ class CommentRead(BaseModel):
     id: UUID
     post_id: UUID
     author_id: UUID
+    author_name: str | None = None
+    author_avatar_url: str | None = None
     body: str
     created_at: UtcDatetime
     updated_at: UtcDatetime

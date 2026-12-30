@@ -19,6 +19,8 @@ class HomeRead(BaseModel):
     upcoming_events: list[EventRead]
     # Latest posts in your Chapter; empty if you aren't a Member.
     recent_posts: list[PostRead]
+    # Latest platform-wide posts from the CYC admins.
+    announcements: list[PostRead] = []
     # Newest published resources you can see.
     new_resources: list[ResourceSummary]
     # Courses you're enrolled in and haven't finished.

@@ -7,6 +7,7 @@ import { Icon } from '../components/Icon';
 import { Dialog } from '../components/overlays';
 import { PageHeader } from '../components/PageHeader';
 import { PersonAvatar } from '../components/PersonAvatar';
+import { PostCard } from '../components/PostCard';
 import { Screen } from '../components/Screen';
 import { EmptyState, Skeleton } from '../components/states';
 import { EventRow } from '../components/tiles';
@@ -16,7 +17,6 @@ import { toEvent } from '../data/models';
 import { api, errorText } from '../lib/api';
 import { useAuth } from '../lib/auth';
 import { openMap } from '../lib/chapters';
-import { timeAgo } from '../lib/format';
 import { countryName, distanceKm, kmLabel, savedPlace } from '../lib/location';
 import { useNames } from '../lib/people';
 import type { Chapter, EventItem, Leader, Page, Post } from '../lib/types';
@@ -214,25 +214,30 @@ function ChapterPage({ id }: { id: string }) {
           </>
         ) : null}
 
-        {q.data!.posts.length ? (
+        {c.is_mine ? (
           <>
-            <SectionHeader title="From your leaders" />
-            {q.data!.posts.map((post) => (
-              <Card key={post.id} style={{ marginBottom: 10 }}>
-                <View style={{ flexDirection: 'row', alignItems: 'center', marginBottom: 6 }}>
-                  <PersonAvatar name={names[post.author_id] ?? 'L'} size={28} />
-                  <Txt size={12.5} weight="bold" style={{ marginLeft: 8, flex: 1 }} numberOfLines={1}>
-                    {names[post.author_id] ?? 'Chapter leader'}
-                  </Txt>
-                  <Txt size={11} color={p.muted}>
-                    {timeAgo(post.created_at)}
-                  </Txt>
-                </View>
-                <Txt size={13.5} style={{ lineHeight: 19 }}>
-                  {post.body}
+            <SectionHeader
+              title="Chapter posts"
+              action="See all"
+              onAction={() => nav.push('Posts', { scope: 'chapter', id: c.id, title: c.name })}
+            />
+            {q.data!.posts.length ? (
+              q.data!.posts.map((post) => (
+                <PostCard
+                  key={post.id}
+                  post={post}
+                  lines={4}
+                  fallbackAuthor={names[post.author_id] ?? 'Chapter member'}
+                  onPress={() => nav.push('Post', { postId: post.id, title: c.name })}
+                />
+              ))
+            ) : (
+              <Card onPress={() => nav.push('Posts', { scope: 'chapter', id: c.id, title: c.name })} style={{ marginBottom: 10 }}>
+                <Txt size={13} color={p.muted}>
+                  No posts yet. Tap to write the first one.
                 </Txt>
               </Card>
-            ))}
+            )}
           </>
         ) : null}
 

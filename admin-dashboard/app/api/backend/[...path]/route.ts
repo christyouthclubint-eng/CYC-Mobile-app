@@ -55,6 +55,9 @@ const ALLOWED: Record<Method, RegExp[]> = {
 
     id("^posts/{id}$"),
     id("^posts/{id}/comments$"),
+    // Platform-wide and department posts.
+    /^platform\/posts$/,
+    id("^departments/{id}/posts$"),
 
     /^departments$/,
     id("^departments/{id}/members$"),
@@ -95,6 +98,8 @@ const ALLOWED: Record<Method, RegExp[]> = {
     id("^chapter-access-requests/{id}/(review|cancel)$"),
 
     id("^posts/{id}/comments$"),
+    /^platform\/posts$/,
+    id("^departments/{id}/posts$"),
 
     /^departments$/,
 
